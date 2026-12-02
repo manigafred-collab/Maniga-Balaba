@@ -112,36 +112,46 @@ export function Studio({ project, readOnly, publication: initialPublication, lim
   const [save, setSave] = useState<SaveState>({ state: "saved" });
   const lastSaved = useRef<SiteConfig>(project.config);
   const updatedAt = useRef(project.updatedAt);
-  const inflight = useRef<Promise<boolean> | null>(null);
+  const queue = useRef<Promise<boolean>>(Promise.resolve(true));
+  const conflictRef = useRef(false);
   const blocked = save.state === "conflict";
 
-  const saveNow = useCallback(async (): Promise<boolean> => {
-    if (readOnly) return true;
-    if (inflight.current) await inflight.current;
-    const config = historyRef.current.present;
-    if (config === lastSaved.current) return true;
-    if (blocked) return false;
-    const task = (async () => {
-      setSave({ state: "saving" });
-      try {
-        const res = await api<{ updatedAt: string }>(`/api/projects/${projectId}`, { method: "PATCH", body: { config, expectedUpdatedAt: updatedAt.current } });
-        updatedAt.current = res.updatedAt;
-        lastSaved.current = config;
-        setSave({ state: historyRef.current.present === config ? "saved" : "pending" });
-        return true;
-      } catch (error) {
-        setSave({ state: error instanceof ApiError && error.status === 409 ? "conflict" : "error", message: errorMessage(error) });
-        return false;
+  const saveNow = useCallback((): Promise<boolean> => {
+    if (readOnly) return Promise.resolve(true);
+    // Enregistre jusqu'à ce que le serveur ait exactement l'état affiché : l'utilisateur
+    // a pu continuer à modifier (ou annuler) pendant l'envoi précédent.
+    const run = async (): Promise<boolean> => {
+      while (historyRef.current.present !== lastSaved.current) {
+        if (conflictRef.current) return false;
+        const config = historyRef.current.present;
+        setSave({ state: "saving" });
+        try {
+          const res = await api<{ updatedAt: string }>(`/api/projects/${projectId}`, { method: "PATCH", body: { config, expectedUpdatedAt: updatedAt.current } });
+          updatedAt.current = res.updatedAt;
+          lastSaved.current = config;
+        } catch (error) {
+          const conflict = error instanceof ApiError && error.status === 409;
+          if (conflict) conflictRef.current = true;
+          setSave({ state: conflict ? "conflict" : "error", message: errorMessage(error) });
+          return false;
+        }
       }
-    })();
-    inflight.current = task;
-    const ok = await task;
-    inflight.current = null;
-    return ok;
-  }, [blocked, projectId, readOnly]);
+      setSave({ state: "saved" });
+      return true;
+    };
+    // Un seul envoi à la fois : deux envois simultanés se gêneraient (conflit de version).
+    const next = queue.current.then(run, run);
+    queue.current = next.catch(() => false);
+    return next;
+  }, [projectId, readOnly]);
 
   useEffect(() => {
-    if (readOnly || blocked || history.present === lastSaved.current) return;
+    if (readOnly || blocked) return;
+    if (history.present === lastSaved.current) {
+      // Retour à l'état déjà enregistré (annuler puis rétablir, par exemple).
+      setSave((s) => (s.state === "pending" ? { state: "saved" } : s));
+      return;
+    }
     setSave((s) => (s.state === "saving" ? s : { state: "pending" }));
     const t = setTimeout(() => void saveNow(), 1000);
     return () => clearTimeout(t);

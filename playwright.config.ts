@@ -20,5 +20,8 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: { ENABLE_DEV_MAILBOX: "1", NODE_ENV: "production" },
+    // Journal du serveur visible dans la CI (erreurs côté serveur pendant les tests).
+    stdout: "pipe",
+    stderr: "pipe",
   },
 });
