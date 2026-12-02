@@ -1,20 +1,24 @@
-# État du projet — 2 décembre 2026
+# État du projet — 2 décembre 2026 (23 h UTC)
 
 Ce document distingue ce qui **fonctionne et a été vérifié**, ce qui **fonctionne en mode simulé**, et ce qui **n'est pas fait**. Il est mis à jour à chaque étape importante. Aucun résultat n'y est annoncé sans avoir été exécuté.
 
 ## 1. Vérifications réellement exécutées
 
-Exécutées dans l'environnement de développement de Claude (Node 22, PostgreSQL 16 local), le 2 décembre 2026 :
+**GitHub Actions** (`.github/workflows/ci.yml`), exécution du 2 décembre 2026 à 23 h 02 UTC sur le commit `046296d` : **toutes les étapes réussies**. Environnement : Node 22, Next.js 16.5.0, PostgreSQL 16.
 
-| Vérification | Résultat | Remarque |
-| --- | --- | --- |
-| Types TypeScript (`tsc --noEmit`) | **réussi** | avec les vrais types de React 19 et de `postgres` 3.4 ; ceux de Next.js et de lucide-react étaient remplacés localement par des déclarations minimales (le registre npm n'était pas accessible). Les fichiers Playwright n'ont pas pu être vérifiés localement. |
-| Tests unitaires (`npm test`) | **85 / 85 réussis** | dépôt en mémoire, IA simulée |
-| Tests d'intégration PostgreSQL 16 (`npm run test:integration`) | **18 / 18 réussis** | même suite de services + contrat du dépôt, sur une vraie base |
-| Migrations (`npm run db:migrate`) | **réussies**, idempotentes | exécutées deux fois de suite sans erreur |
-| Mesure du moteur, IA simulée (`npm run perf:express -- 20`) | 20 générations, P95 < 0,01 s | **ne mesure que la plateforme**, pas un modèle de langage |
+| Vérification | Résultat |
+| --- | --- |
+| Types TypeScript (`npm run typecheck`) | réussi |
+| Tests unitaires (`npm test`) | **85 / 85** réussis |
+| Migrations (`npm run db:migrate`) | réussies |
+| Tests d'intégration PostgreSQL 16 (`npm run test:integration`) | **18 / 18** réussis |
+| Construction de l'application (`npm run build`) | réussie |
+| Tests de bout en bout Playwright (`npm run test:e2e`) | **22 / 22** réussis : parcours complet sur ordinateur (inscription → confirmation de l'e-mail → génération → modification au clic → annuler/rétablir → publication → visite du site public → robots.txt), isolation entre deux clients via l'API et l'atelier, 8 pages publiques sur ordinateur et sur téléphone (sans débordement horizontal), accès refusé à l'espace client et à l'administration sans connexion |
+| Mesure du moteur, IA simulée (`npm run perf:express -- 20`) | P95 < 0,01 s — **ne mesure que la plateforme**, pas un modèle de langage |
 
-**Pas encore exécutés** : construction Next.js (`npm run build`), tests de bout en bout Playwright, mesure avec une vraie IA. Ils sont prévus dans GitHub Actions (`.github/workflows/ci.yml`) et s'exécuteront au premier envoi du code sur GitHub. Tant que la CI n'a pas tourné, la construction de l'application n'est pas garantie.
+Ces tests ont révélé puis permis de corriger un défaut réel : l'indicateur d'enregistrement de l'atelier pouvait rester bloqué sur « Enregistrement… » après annuler puis rétablir.
+
+**Non mesuré à ce jour** : le temps de génération avec une vraie IA (voir docs/PERFORMANCE.md pour le protocole).
 
 ## 2. Fonctionnel (code complet, testé comme indiqué ci-dessus)
 
@@ -53,7 +57,7 @@ L'interface et l'administration affichent un bandeau lorsque l'un de ces service
 | Historique des conversations avec l'assistant | non conservé (seules les demandes sont journalisées dans « Générations ») |
 | Panier et paiement sur les sites des clients | le modèle e-commerce est une vitrine (produits, prix, contact) ; pas de commande en ligne |
 | Limiteur de débit partagé entre plusieurs serveurs | en mémoire par instance |
-| Fichier de verrouillage des dépendances (`package-lock.json`) | généré par la première CI (disponible dans ses rapports) : à ajouter au dépôt |
+| Fichier de verrouillage des dépendances (`package-lock.json`) | absent : chaque installation prend les dernières versions compatibles (la CI a installé Next.js 16.5.0). Le fichier généré par la CI figure dans ses rapports téléchargeables ; à ajouter au dépôt pour figer les versions |
 | Interface de la plateforme en anglais | sites générés en français ou en anglais ; plateforme en français |
 
 ## 5. Limites connues
