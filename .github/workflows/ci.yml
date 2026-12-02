@@ -52,29 +52,40 @@ jobs:
       - name: Vérification des types
         run: npm run typecheck
 
+      # Les étapes suivantes s'exécutent même si une précédente échoue (le
+      # résultat global reste « échec ») : on voit tous les problèmes d'un coup.
       - name: Tests unitaires
+        if: ${{ !cancelled() }}
         run: npm test
 
       - name: Migrations PostgreSQL
+        id: migrate
+        if: ${{ !cancelled() }}
         run: npm run db:migrate
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
 
       - name: Tests d'intégration PostgreSQL
+        if: ${{ !cancelled() && steps.migrate.outcome == 'success' }}
         run: npm run test:integration
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
 
       - name: Construction de l'application
+        id: build
+        if: ${{ !cancelled() }}
         run: npm run build
 
       - name: Navigateur pour les tests de bout en bout
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npx playwright install --with-deps chromium
 
       - name: Tests de bout en bout (ordinateur et mobile)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run test:e2e
 
       - name: Mesure du moteur Express (IA simulée)
+        if: ${{ !cancelled() }}
         run: npm run perf:express -- 20
 
       - name: Rapports

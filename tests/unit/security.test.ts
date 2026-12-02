@@ -91,7 +91,7 @@ describe("domaines et adresses", () => {
 
 describe("plafond de dépense IA", () => {
   it("lit les plafonds et les applique", () => {
-    const limits = budgetLimits({ AI_DAILY_BUDGET_USD: "5", AI_DAILY_CALL_LIMIT: "100" } as NodeJS.ProcessEnv);
+    const limits = budgetLimits({ AI_DAILY_BUDGET_USD: "5", AI_DAILY_CALL_LIMIT: "100" } as unknown as NodeJS.ProcessEnv);
     assert.deepEqual(limits, { dailyUsd: 5, dailyCalls: 100 });
     assert.equal(budgetExceeded({ calls: 10, costUsd: 1 }, limits), false);
     assert.ok(budgetExceeded({ calls: 100, costUsd: 1 }, limits));
@@ -106,7 +106,7 @@ describe("premier administrateur", () => {
     const { useRepo, makeUser } = await import("../helpers");
     const { verifyEmail, bootstrapAdminEmails } = await import("@/server/services/accounts");
     const { hashToken } = await import("@/server/auth/crypto");
-    assert.deepEqual([...bootstrapAdminEmails({ ADMIN_EMAILS: " Chef@Exemple.test , " } as NodeJS.ProcessEnv)], ["chef@exemple.test"]);
+    assert.deepEqual([...bootstrapAdminEmails({ ADMIN_EMAILS: " Chef@Exemple.test , " } as unknown as NodeJS.ProcessEnv)], ["chef@exemple.test"]);
     const repo = await useRepo(createMemoryRepository());
     process.env.ADMIN_EMAILS = "chef@exemple.test";
     try {
