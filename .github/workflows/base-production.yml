@@ -1,0 +1,50 @@
+name: Mise à jour de la base (production)
+
+# Applique les nouvelles migrations SQL à la base de production. Lancement
+# manuel uniquement (onglet Actions → ce workflow → Run workflow), avec
+# confirmation écrite. Utilise le secret DATABASE_URL du dépôt (adresse
+# « Session pooler » de Supabase, port 5432), jamais affiché dans le journal.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Tapez MIGRER pour confirmer"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: base-production
+  cancel-in-progress: false
+
+jobs:
+  migrer:
+    name: Migrations
+    if: ${{ inputs.confirmation == 'MIGRER' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Vérification du secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Secret DATABASE_URL absent (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Installation des dépendances
+        run: npm install --no-audit --no-fund
+
+      - name: Migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:migrate

@@ -29,6 +29,7 @@ Ces tests ont révélé puis permis de corriger un défaut réel : l'indicateur 
 - **Publication** : sous-domaine, dépublication, remise en ligne d'une version, domaines personnels vérifiés par TXT, métadonnées SEO, Open Graph, JSON-LD limité aux informations fournies, sitemap.xml et robots.txt par site, formulaire de contact avec anti-robot.
 - **Offres et crédits** : quotas par offre (sites, pages, domaines, stockage, mention), registre de crédits idempotent, recharge mensuelle, crédits rendus en cas d'échec, plafond IA journalier global.
 - **Paiement par carte** : Stripe Checkout, activation **uniquement** sur notification signée vérifiée côté serveur, idempotente.
+- **Exploitation** : migration de la base de production et sauvegarde hebdomadaire chiffrée par workflows GitHub (lancement manuel confirmé pour la migration) ; confirmation manuelle d'un e-mail par l'administrateur tant que l'envoi d'e-mails n'est pas configuré.
 - **Administration** : vue d'ensemble (P50/P95, taux de réussite, dépense IA), utilisateurs (suspension, rôles, offre et crédits manuels), projets (retrait de la ligne avec motif), générations, IA et coûts, modèles, signalements, journal d'audit.
 - **Sécurité** : voir docs/ARCHITECTURE.md (isolation testée, CSP, limites de débit, contrôle des fichiers, protection contre l'injection de consignes).
 
@@ -38,6 +39,7 @@ Ces tests ont révélé puis permis de corriger un défaut réel : l'indicateur 
 | --- | --- | --- |
 | IA | textes des modèles ; l'assistant comprend les demandes simples (couleurs, polices, pages, sections, espacements, animations) | `AI_PROVIDER` + clé + modèles |
 | Base de données | mémoire, **perdue au redémarrage** | `DATABASE_URL` |
+| Images | disque local (développement) ; envoi refusé sur Vercel | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` |
 | E-mails | écrits dans le journal du serveur | `RESEND_API_KEY`, `MAIL_FROM` |
 | Paiement par carte | désactivé ; changement d'offre par l'administrateur | clés et prix Stripe |
 
@@ -48,7 +50,7 @@ L'interface et l'administration affichent un bandeau lorsque l'un de ces service
 | Élément | Situation |
 | --- | --- |
 | **Mobile Money** (Orange Money, MTN, Wave…) | interface prévue dans `payments.ts`, aucun prestataire branché (choix de l'agrégateur et compte marchand nécessaires) |
-| **Stockage des images en production** | disque local uniquement ; à brancher sur Supabase Storage ou S3 avant d'héberger en « serverless » |
+| **Stockage des images en production** | branché sur Supabase Storage (testé avec un faux serveur), **pas encore essayé sur un vrai projet Supabase** |
 | **Certificats des domaines personnels** | vérification DNS faite ; l'ajout du domaine chez l'hébergeur (et donc le HTTPS) reste manuel |
 | **Moteur avancé** (génération plus poussée, sur mesure) | interface seulement (`src/engine/advanced`) |
 | Invitations d'équipe | les rôles propriétaire/éditeur/lecteur existent en base et sont contrôlés, mais aucun écran d'invitation |

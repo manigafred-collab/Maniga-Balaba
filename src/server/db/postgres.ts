@@ -10,8 +10,11 @@ import type { AICall, CreditEntry, GenerationJob, Project, ProjectVersion, Publi
 type Sql = postgres.Sql<Record<string, unknown>>;
 
 export function createPostgresRepository(url: string, options: { max?: number } = {}): Repository & { sql: Sql; end(): Promise<void> } {
+  // Pooler Supabase en mode « transaction » (port 6543) : pas de requêtes préparées.
+  const transactionPooler = /:6543(\/|$)/.test(url) || process.env.DATABASE_POOL_MODE === "transaction";
   const sql = postgres(url, {
-    max: options.max ?? 10,
+    max: options.max ?? (Number(process.env.DATABASE_POOL_MAX) || (process.env.VERCEL ? 3 : 10)),
+    prepare: !transactionPooler,
     idle_timeout: 30,
     connect_timeout: 10,
     transform: { column: { from: postgres.toCamel } },

@@ -122,3 +122,42 @@ describe("premier administrateur", () => {
     }
   });
 });
+
+describe("stockage des images", () => {
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
+
+  it("envoie à Supabase avec la bonne clé et crée le compartiment s'il manque", async () => {
+    const { supabaseStorage } = await import("@/server/services/assets");
+    const calls: { url: string; headers: Record<string, string> }[] = [];
+    let bucketExists = false;
+    const fakeFetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, headers: init.headers as Record<string, string> });
+      if (url.endsWith("/storage/v1/bucket")) {
+        bucketExists = true;
+        return new Response("{}", { status: 200 });
+      }
+      return bucketExists ? new Response("{}", { status: 200 }) : new Response('{"error":"Bucket not found"}', { status: 400 });
+    }) as unknown as typeof fetch;
+    const storage = supabaseStorage("https://abc.supabase.co/", "sb_secret_xyz", "images", fakeFetch);
+    const url = await storage.put("w/i.png", png, "image/png");
+    assert.equal(url, "https://abc.supabase.co/storage/v1/object/public/images/w/i.png");
+    assert.equal(calls.length, 3, "envoi, création du compartiment, nouvel envoi");
+    assert.equal(calls[0].headers.apikey, "sb_secret_xyz");
+    assert.equal(calls[0].headers.authorization, undefined, "une clé sb_secret n'est pas un jeton JWT");
+
+    const legacy: Record<string, string>[] = [];
+    const ok = (async (_u: string, init: RequestInit) => {
+      legacy.push(init.headers as Record<string, string>);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    await supabaseStorage("https://abc.supabase.co", "eyJhbGciOi.jwt", "images", ok).put("w/j.png", png, "image/png");
+    assert.equal(legacy[0].authorization, "Bearer eyJhbGciOi.jwt");
+  });
+
+  it("refuse l'envoi sur un hébergement sans disque persistant ni stockage configuré", async () => {
+    const { storageFromEnv, uploadImage } = await import("@/server/services/assets");
+    assert.equal(storageFromEnv({ VERCEL: "1" } as unknown as NodeJS.ProcessEnv), null);
+    assert.ok(storageFromEnv({ VERCEL: "1", SUPABASE_URL: "https://a.supabase.co", SUPABASE_SECRET_KEY: "sb_secret_x" } as unknown as NodeJS.ProcessEnv));
+    await assert.rejects(uploadImage({} as never, "w", null, new File([png], "a.png"), null), (e: unknown) => e instanceof HttpError && e.status === 503);
+  });
+});

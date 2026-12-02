@@ -4,7 +4,10 @@
  */
 export const PLATFORM = {
   name: process.env.NEXT_PUBLIC_PLATFORM_NAME || "Batik",
-  url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  // Sur Vercel sans domaine personnel, l'adresse de production fournie par Vercel est utilisée.
+  url:
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
   /** Domaine des sites publiés : <sous-domaine>.<rootDomain>. */
   rootDomain: process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000",
   supportEmail: process.env.SUPPORT_EMAIL || "support@example.com",

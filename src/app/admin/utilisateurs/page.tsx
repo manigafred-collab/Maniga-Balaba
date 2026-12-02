@@ -52,7 +52,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                 </div>
                 {u.id !== staff.id && (
                   <div className="flex flex-col gap-2">
-                    <UserControls id={u.id} disabled={u.disabled} role={u.platformRole} canWrite={canWrite} />
+                    <UserControls id={u.id} disabled={u.disabled} role={u.platformRole} canWrite={canWrite} emailVerified={!!u.emailVerifiedAt} />
                     {canWrite && d && <WorkspaceControls workspaceId={d.ws.id} planId={d.plan.id} />}
                   </div>
                 )}

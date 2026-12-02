@@ -27,12 +27,17 @@ function useAction() {
   return { busy, error, run };
 }
 
-export function UserControls({ id, disabled, role, canWrite }: { id: string; disabled: boolean; role: string; canWrite: boolean }) {
+export function UserControls({ id, disabled, role, canWrite, emailVerified }: { id: string; disabled: boolean; role: string; canWrite: boolean; emailVerified: boolean }) {
   const { busy, error, run } = useAction();
   if (!canWrite) return null;
   return (
     <div className="flex flex-col items-start gap-1">
       <div className="flex flex-wrap items-center gap-2">
+        {!emailVerified && (
+          <Button type="button" size="sm" variant="secondary" className="h-8" disabled={busy} title="À utiliser si l'envoi d'e-mails n'est pas encore configuré, après avoir vérifié l'identité de la personne." onClick={() => run(`/api/admin/users/${id}`, { confirmEmail: true }, "PATCH")}>
+            Confirmer l&apos;e-mail
+          </Button>
+        )}
         <select aria-label="Rôle" defaultValue={role} disabled={busy} onChange={(e) => run(`/api/admin/users/${id}`, { platformRole: e.target.value }, "PATCH")} className="h-8 rounded-lg border border-line bg-white px-2 text-xs">
           <option value="user">Client</option>
           <option value="support">Support</option>
