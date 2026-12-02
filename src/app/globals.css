@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/* Identité de la plateforme (les sites générés ont leurs propres variables). */
+@theme {
+  --color-ink: #16151f;
+  --color-paper: #fbfaf7;
+  --color-indigo: #2f2a85;
+  --color-indigo-dark: #221e66;
+  --color-indigo-soft: #ecebfb;
+  --color-saffron: #f2a03d;
+  --color-saffron-soft: #fdf1df;
+  --color-line: #e6e3dc;
+  --color-muted: #5b5a66;
+  --color-success: #17734a;
+  --color-success-soft: #e3f3ea;
+  --color-danger: #b42318;
+  --color-danger-soft: #fde9e7;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-indigo);
+  outline-offset: 2px;
+}
+
+/* Apparitions des sites générés (composant Reveal). */
+.reveal {
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.reveal-premium[data-reveal="hidden"] {
+  transform: translateY(28px) scale(0.985);
+}
+.reveal[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Seules « scale » et « opacity » sont animées : la position reste celle des utilitaires. */
+@keyframes hero-float {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 0.18;
+  }
+  50% {
+    scale: 1.15;
+    opacity: 0.28;
+  }
+}
+.hero-glow {
+  animation: hero-float 14s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal[data-reveal="hidden"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hero-glow {
+    animation: none;
+  }
+}
+
+/* Atelier : contour de sélection dans l'aperçu. */
+[data-studio-preview] [data-section] {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition: outline-color 0.15s;
+  cursor: pointer;
+}
+[data-studio-preview] [data-section]:hover {
+  outline-color: color-mix(in srgb, var(--color-indigo) 45%, transparent);
+}
+[data-studio-preview] [data-section][data-selected="true"] {
+  outline-color: var(--color-indigo);
+}
+[data-studio-preview] [data-edit]:hover {
+  box-shadow: inset 0 -2px 0 var(--color-saffron);
+  cursor: text;
+}

@@ -1,0 +1,39 @@
+import type { NextConfig } from "next";
+
+// Politique de sécurité du contenu : aucun script externe, aucun objet embarqué.
+// Les styles et scripts « inline » restent nécessaires à Next.js sans nonce ;
+// le contenu généré par l'IA n'est jamais du code, seulement des données rendues.
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"),
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://checkout.stripe.com",
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // HTTPS obligatoire une fois servi en HTTPS (ignoré par les navigateurs en HTTP local).
+  ...(process.env.NODE_ENV === "production" ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
+];
+
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // L'atelier et l'espace client ne doivent jamais être affichés dans un cadre tiers.
+      { source: "/app/:path*", headers: [{ key: "X-Frame-Options", value: "DENY" }] },
+      { source: "/admin/:path*", headers: [{ key: "X-Frame-Options", value: "DENY" }] },
+    ];
+  },
+};
+
+export default nextConfig;
