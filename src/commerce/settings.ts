@@ -89,6 +89,14 @@ export const storeSettingsSchema = z.object({
     })
     .default({}),
   integrations: z.object({ sheetsWebhookUrl: webhookUrl }).default({}),
+  protection: z
+    .object({
+      /** Numéros refusés (8 derniers chiffres). */
+      blockedPhones: z.array(z.string().regex(/^\d{6,8}$/)).max(5000).default([]),
+      /** Signale les commandes en double (même numéro, même produit, moins de 24 h). */
+      flagDuplicates: z.boolean().default(true),
+    })
+    .default({}),
 });
 export type StoreSettings = z.infer<typeof storeSettingsSchema>;
 
@@ -190,4 +198,9 @@ export function slugify(input: string): string {
       .slice(0, 80)
       .replace(/-+$/g, "") || "produit"
   );
+}
+
+/** Clé d'un numéro de téléphone : ses 8 derniers chiffres (indépendante de l'indicatif et du 0 initial). */
+export function phoneKey(raw: string): string {
+  return raw.replace(/\D/g, "").slice(-8);
 }

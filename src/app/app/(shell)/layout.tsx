@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogoutButton } from "@/components/dashboard/LogoutButton";
 import { NavLinks } from "@/components/dashboard/NavLinks";
+import { PushToggle } from "@/components/dashboard/PushToggle";
 import { Logo } from "@/components/marketing/chrome";
 import { Alert } from "@/components/ui";
 import { isStaff } from "@/server/auth/guard";
@@ -38,6 +39,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
           />
         </nav>
         <div className="mt-auto flex flex-col gap-1 border-t border-line pt-4">
+          <PushToggle compact />
           {isStaff(user) && (
             <Link href="/admin" className="rounded-lg px-3 py-2 text-sm font-semibold text-indigo hover:bg-indigo-soft">
               Administration

@@ -9,7 +9,7 @@ import { api, errorMessage } from "@/components/studio/api";
 import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
 import { CURRENCY_OPTIONS, MoneyInput, SaveButton, Section } from "./common";
 
-export type SettingsPart = "general" | "shipping" | "form" | "pixels" | "integrations" | "notifications" | "timer";
+export type SettingsPart = "general" | "shipping" | "form" | "pixels" | "integrations" | "notifications" | "timer" | "protection";
 
 const TIMEZONES = [...new Set(Object.values(COUNTRIES).map((c) => c.timezone))].sort();
 
@@ -285,6 +285,30 @@ export function SettingsForm({
                 <Input id="st-sheets" value={s.integrations.sheetsWebhookUrl} onChange={(e) => set({ integrations: { sheetsWebhookUrl: e.target.value.trim() } })} placeholder="https://script.google.com/macros/s/…/exec" />
               </Field>
               {appsScript && <AppsScriptHelp script={appsScript} />}
+            </Section>
+          )}
+
+          {show("protection") && (
+            <Section title="Protection contre les fausses commandes" description="Les commandes en ligne des numéros bloqués sont refusées. Bloquez un numéro depuis une commande (« Bloquer ce numéro ») ou ajoutez-le ici, un par ligne.">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={s.protection.flagDuplicates} onChange={(e) => set({ protection: { ...s.protection, flagDuplicates: e.target.checked } })} />
+                Signaler les doublons (même numéro, même produit, moins de 24 h)
+              </label>
+              <Field label={`Numéros bloqués (${s.protection.blockedPhones.length})`} htmlFor="st-blocked" hint="Les 8 derniers chiffres suffisent ; l'indicatif est ignoré.">
+                <Textarea
+                  id="st-blocked"
+                  rows={4}
+                  defaultValue={s.protection.blockedPhones.join("\n")}
+                  onBlur={(e) =>
+                    set({
+                      protection: {
+                        ...s.protection,
+                        blockedPhones: [...new Set(e.target.value.split(/[\n,;]+/).map((v) => v.replace(/\D/g, "").slice(-8)).filter((v) => v.length >= 6))].slice(0, 5000),
+                      },
+                    })
+                  }
+                />
+              </Field>
             </Section>
           )}
 

@@ -4,6 +4,7 @@ import { Badge, Card } from "@/components/ui";
 import { appContext } from "@/server/context";
 import { getRepo } from "@/server/db";
 import { usageSummary } from "@/server/services/billing";
+import { checklist, onboardingState } from "@/server/services/onboarding";
 
 export const metadata: Metadata = { title: "Vue générale" };
 
@@ -14,6 +15,8 @@ export default async function OverviewPage() {
   const publications = await Promise.all(projects.map((p) => repo.getPublication(p.id)));
   const live = publications.filter((p) => p?.status === "live").length;
   const fmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+  const steps = checklist(await onboardingState(user, workspace.id));
+  const done = steps.filter((s) => s.done).length;
 
   return (
     <>
@@ -24,6 +27,37 @@ export default async function OverviewPage() {
         </div>
         <Link href="/app/nouveau" className="rounded-xl bg-indigo px-4 py-2.5 font-semibold text-white">Créer un site</Link>
       </div>
+
+      {done < steps.length && (
+        <Card className="flex flex-col gap-3 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">Vos premiers pas</h2>
+            <span className="text-sm text-muted">
+              {done} / {steps.length} faits
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-ink/5" aria-hidden="true">
+            <div className="h-full rounded-full bg-indigo" style={{ width: `${(done / steps.length) * 100}%` }} />
+          </div>
+          <ol className="flex flex-col gap-1">
+            {steps.map((step) => (
+              <li key={step.id}>
+                {step.done ? (
+                  <span className="flex items-center gap-2 text-muted line-through">
+                    <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full bg-success text-xs text-white">✓</span>
+                    {step.label}
+                  </span>
+                ) : (
+                  <Link href={step.href} className="flex items-center gap-2 font-semibold text-indigo hover:underline">
+                    <span aria-hidden="true" className="size-5 rounded-full border-2 border-indigo" />
+                    {step.label}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
 
       <section aria-label="Indicateurs" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[

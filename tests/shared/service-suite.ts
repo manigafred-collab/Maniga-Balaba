@@ -11,7 +11,10 @@ import { deleteProject, listVersions, restoreVersion, saveDraft, saveVersion } f
 import { receiveSubmission } from "@/server/services/forms";
 import { applyOps } from "@/editor/operations";
 import { createDiscount, createProduct, deleteProduct, getStoreForUser, listProductsForUser, publicCatalog, setMetaCapiToken, updateProduct, updateStoreSettings } from "@/server/services/store";
-import { checkDiscount, createManualOrder, exportOrdersCsv, placePublicOrder, recordVisit, salesDashboard, setOrderStatus } from "@/server/services/orders";
+import { assignOrders, checkDiscount, createManualOrder, customerHistory, exportOrdersCsv, placePublicOrder, recordCall, recordVisit, salesDashboard, setOrderStatus, setOrdersCourier, setPhoneBlocked } from "@/server/services/orders";
+import { addRemittance, courierBalances, createCourier } from "@/server/services/delivery";
+import { runOnboardingEmails } from "@/server/services/onboarding";
+import { subscribePush } from "@/server/services/push";
 import { acceptInvitation, changeMemberRole, inviteMember, removeMember, teamOverview } from "@/server/services/team";
 import { deleteAccount, signInWithGoogle } from "@/server/services/accounts";
 import { makeUser, useRepo } from "../helpers";
@@ -451,6 +454,103 @@ export function serviceSuite(label: string, setup: () => Promise<Repository>) {
       assert.equal(await repo.getProject(project.id), null);
       assert.equal((await repo.getPublication(project.id))?.status, "unpublished");
       assert.equal(await repo.getUserByEmail(user.email), null);
+    });
+  });
+
+  describe("confirmation, anti-fraude et livreurs", () => {
+    const later: Promise<unknown>[] = [];
+    const defer = (task: () => Promise<unknown>) => void later.push(task());
+    const visitor = () => ({ ip: randomUUID(), userAgent: "Mozilla/5.0", defer });
+
+    async function shopWithOrders() {
+      const { user, project } = await generated("Boutique de chaussures à Lomé");
+      const shoe = await createProduct(user, project.id, { name: "Baskets", price: 20000 });
+      await publish(user, project.id, `chaussures-${randomUUID().slice(0, 6)}`, "1.1.1.1");
+      const order = (phone: string) => ({ items: [{ productId: shoe.id, quantity: 1, options: {} }], fields: { name: "Kofi", phone, city: "Lomé" } });
+      return { user, project, shoe, order };
+    }
+
+    it("signale les doublons, refuse les numéros bloqués et montre l'historique du client", async () => {
+      const { user, project, order } = await shopWithOrders();
+      const a = await placePublicOrder(project.id, order("+228 90 11 22 33"), visitor());
+      await placePublicOrder(project.id, order("90112233"), visitor());
+      const { orders } = await repo.listOrders(project.id, { limit: 10, offset: 0 });
+      const second = orders.find((o) => o.number === 2)!;
+      assert.deepEqual(second.flags, ["doublon"]);
+      const first = orders.find((o) => o.number === a.number)!;
+      await setOrderStatus(user, project.id, first.id, "cancelled", defer);
+      const history = await customerHistory(user, project.id, second.id);
+      assert.equal(history.total, 1);
+      assert.equal(history.refused, 1);
+      await setPhoneBlocked(user, project.id, second.id, true);
+      assert.equal(await status(placePublicOrder(project.id, order("00228 90 11 22 33"), visitor())), 403);
+      await setPhoneBlocked(user, project.id, second.id, false);
+      assert.ok(await placePublicOrder(project.id, order("90 11 22 33"), visitor()));
+      await Promise.allSettled(later);
+    });
+
+    it("note les appels, met les rappels en tête de file et compte les confirmations par membre", async () => {
+      const { user, project, order } = await shopWithOrders();
+      for (const p of ["91000001", "91000002", "91000003"]) await placePublicOrder(project.id, order(p), visitor());
+      const { orders } = await repo.listOrders(project.id, { limit: 10, offset: 0 });
+      const byNumber = (n: number) => orders.find((o) => o.number === n)!;
+      const unreachable = await recordCall(user, project.id, byNumber(1).id, { outcome: "unreachable" });
+      assert.equal(unreachable.confirmation.attempts, 1);
+      assert.equal(unreachable.assignee, user.id);
+      await recordCall(user, project.id, byNumber(3).id, { outcome: "callback", callbackAt: new Date(Date.now() + 3_600_000).toISOString(), note: "Après 18 h" });
+      const queue = await repo.listOrders(project.id, { queue: true, limit: 10, offset: 0 });
+      assert.deepEqual(queue.orders.map((o) => o.number), [3, 2, 1]);
+      await setOrderStatus(user, project.id, byNumber(2).id, "confirmed", defer);
+      const board = await salesDashboard(user, project.id, 7);
+      assert.equal(board.team[0].confirmed, 1);
+      assert.equal(board.team[0].calls, 2);
+      const stranger = await makeUser(repo);
+      assert.equal(await status(assignOrders(user, project.id, [byNumber(1).id], stranger.id)), 400);
+      await Promise.allSettled(later);
+    });
+
+    it("suit l'argent encaissé par chaque livreur", async () => {
+      const { user, project, order } = await shopWithOrders();
+      await placePublicOrder(project.id, order("92000001"), visitor());
+      await placePublicOrder(project.id, order("92000002"), visitor());
+      const ids = (await repo.listOrders(project.id, { limit: 10, offset: 0 })).orders.map((o) => o.id);
+      const courier = await createCourier(user, project.id, { name: "Yao", phone: "90 00 00 00" });
+      await setOrdersCourier(user, project.id, ids, courier.id);
+      await setOrderStatus(user, project.id, ids[0], "delivered", defer);
+      await setOrderStatus(user, project.id, ids[1], "shipped", defer);
+      await addRemittance(user, project.id, courier.id, { amount: 15000, note: "Versement du soir" });
+      const { rows } = await courierBalances(user, project.id);
+      assert.equal(rows[0].collected, 20000 + 0);
+      assert.equal(rows[0].remitted, 15000);
+      assert.equal(rows[0].due, 5000);
+      assert.equal(rows[0].inProgress, 1);
+      const intruder = await makeUser(repo);
+      assert.equal(await status(courierBalances(intruder, project.id)), 404);
+      await Promise.allSettled(later);
+    });
+  });
+
+  describe("accueil et notifications", () => {
+    it("envoie chaque conseil une seule fois et respecte le refus", async () => {
+      const user = await makeUser(repo);
+      const old = new Date(Date.now() - 2 * 86_400_000);
+      // PostgreSQL : l'inscription date d'il y a deux jours ; mémoire : on avance l'horloge du passage.
+      const pg = (repo as unknown as { sql?: (s: TemplateStringsArray, ...v: unknown[]) => Promise<unknown> }).sql;
+      if (pg) await pg`update users set created_at = ${old} where id = ${user.id}`;
+      const now = pg ? Date.now() : Date.now() + 2 * 86_400_000;
+      const first = await runOnboardingEmails(now);
+      assert.ok(first.sent >= 1);
+      assert.deepEqual(await repo.onboardingKinds(user.id), ["tip-site"]);
+      await runOnboardingEmails(now);
+      assert.deepEqual(await repo.onboardingKinds(user.id), ["tip-site"]);
+    });
+
+    it("n'accepte que les services push des navigateurs", async () => {
+      const user = await makeUser(repo);
+      const keys = { p256dh: "B" + "A".repeat(86), auth: "AAAAAAAAAAAAAAAAAAAAAA" };
+      assert.equal(await status(subscribePush(user, { endpoint: "https://evil.example/push", keys }, "test")), 400);
+      await subscribePush(user, { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys }, "test");
+      assert.equal((await repo.listPushSubscriptions([user.id])).length, 1);
     });
   });
 }

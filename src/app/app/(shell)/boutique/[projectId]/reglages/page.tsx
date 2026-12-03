@@ -14,7 +14,7 @@ export default async function StoreSettingsPage({ params }: { params: Promise<{ 
     <SettingsForm
       projectId={project.id}
       initial={settings}
-      parts={["general", "shipping", "form", "notifications", "pixels", "integrations"]}
+      parts={["general", "shipping", "form", "protection", "notifications", "pixels", "integrations"]}
       readOnly={readOnly}
       hasMetaCapiToken={hasMetaCapiToken}
       isOwner={role === "owner"}

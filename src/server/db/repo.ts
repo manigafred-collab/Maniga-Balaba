@@ -4,6 +4,7 @@ import type {
   Asset,
   AuditEntry,
   AuthToken,
+  Courier,
   CreditEntry,
   DiscountCode,
   Domain,
@@ -20,6 +21,8 @@ import type {
   Project,
   ProjectVersion,
   Publication,
+  PushSubscriptionRecord,
+  Remittance,
   Report,
   Session,
   Store,
@@ -30,7 +33,8 @@ import type {
   Workspace,
 } from "./types";
 
-export type NewOrder = Omit<Order, "id" | "number" | "createdAt" | "updatedAt">;
+export type NewOrder = Omit<Order, "id" | "number" | "createdAt" | "updatedAt" | "confirmation" | "notes" | "assignee" | "courierId"> &
+  Partial<Pick<Order, "confirmation" | "notes" | "assignee" | "courierId">>;
 
 export interface OrderQuery {
   status?: OrderStatus;
@@ -38,6 +42,10 @@ export interface OrderQuery {
   query?: string;
   since?: Date;
   until?: Date;
+  courierId?: string;
+  ids?: string[];
+  /** File de confirmation : commandes en attente, rappels dus d'abord. */
+  queue?: boolean;
   limit: number;
   offset: number;
 }
@@ -167,7 +175,28 @@ export interface Repository {
   createOrder(input: NewOrder, effects: { stock: { productId: string; quantity: number }[]; discountId: string | null }): Promise<Order>;
   getOrder(id: string): Promise<Order | null>;
   listOrders(projectId: string, query: OrderQuery): Promise<{ orders: Order[]; total: number }>;
-  updateOrder(id: string, patch: Partial<Pick<Order, "status" | "paid" | "customer" | "history">>): Promise<Order | null>;
+  updateOrder(id: string, patch: Partial<Pick<Order, "status" | "paid" | "customer" | "history" | "confirmation" | "notes" | "flags" | "assignee" | "courierId">>): Promise<Order | null>;
+  /** Commandes d'un même client (même fin de numéro), les plus récentes d'abord. */
+  ordersByPhone(projectId: string, phoneKey: string, limit: number): Promise<Order[]>;
+
+  createCourier(input: Omit<Courier, "id" | "createdAt" | "active">): Promise<Courier>;
+  listCouriers(projectId: string): Promise<Courier[]>;
+  updateCourier(id: string, patch: Partial<Pick<Courier, "name" | "phone" | "active">>): Promise<Courier | null>;
+  addRemittance(input: Omit<Remittance, "id" | "createdAt">): Promise<Remittance>;
+  listRemittances(projectId: string, courierId?: string): Promise<Remittance[]>;
+
+  savePushSubscription(input: Omit<PushSubscriptionRecord, "id" | "createdAt">): Promise<void>;
+  deletePushSubscription(endpoint: string): Promise<void>;
+  listPushSubscriptions(userIds: string[]): Promise<PushSubscriptionRecord[]>;
+
+  /** Enregistre l'envoi d'un message d'accueil ; false s'il avait déjà été envoyé. */
+  markOnboarding(userId: string, kind: string): Promise<boolean>;
+  onboardingKinds(userId: string): Promise<string[]>;
+  deleteOnboarding(userId: string, kind: string): Promise<void>;
+  listRecentUsers(since: Date, limit: number): Promise<User[]>;
+
+  /** Secret de la plateforme : écrit seulement s'il n'existe pas encore ; renvoie la valeur gardée. */
+  platformSecret(name: string, create: () => string): Promise<string>;
 
   createDiscount(input: Omit<DiscountCode, "id" | "usedCount" | "createdAt">): Promise<DiscountCode>;
   updateDiscount(id: string, patch: Partial<Omit<DiscountCode, "id" | "projectId" | "usedCount" | "createdAt">>): Promise<DiscountCode | null>;
