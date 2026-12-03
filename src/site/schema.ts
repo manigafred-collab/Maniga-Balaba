@@ -283,6 +283,8 @@ export const siteSchema = z
       sector: z.enum(SECTOR_IDS),
       language: z.enum(LANGUAGES),
       logo: imageSchema.optional(),
+      /** Nom affiché à côté du logo ; à désactiver si le logo contient déjà le nom. */
+      showName: z.boolean().default(true),
     }),
     theme: themeSchema,
     contact: z.object({

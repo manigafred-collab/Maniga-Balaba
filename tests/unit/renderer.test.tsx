@@ -53,3 +53,24 @@ describe("moteur de rendu", () => {
     assert.ok(live.includes('action="/api/sites/x/contact"'));
   });
 });
+
+describe("affichage", () => {
+  it("met une espace insécable avant les points d'interrogation en français", async () => {
+    const { frenchSpacing } = await import("@/renderer/typography");
+    assert.equal(frenchSpacing("Une question ? Écrivez-nous !"), "Une question ? Écrivez-nous !");
+    const site = demoSite("ecommerce");
+    const page = site.pages[0];
+    const r = applyOps(site, [{ op: "setText", pageId: page.id, sectionId: page.sections[0].id, path: "title", value: "Une question ? Une commande ?" }]);
+    assert.ok(r.ok);
+    const html = renderToStaticMarkup(<SiteRenderer site={r.site} page={r.site.pages[0]} />);
+    assert.ok(html.includes("Une question ? Une commande ?"));
+  });
+
+  it("peut masquer le nom quand le logo le contient déjà (sans le retirer pour les lecteurs d'écran)", () => {
+    const site = demoSite("ecommerce");
+    const r = applyOps(site, [{ op: "setIdentity", logo: { src: "https://exemple.com/logo.png", alt: "Isa Shop" }, showName: false }]);
+    assert.ok(r.ok);
+    const html = renderToStaticMarkup(<SiteRenderer site={r.site} page={r.site.pages[0]} />);
+    assert.match(html, /<span class="sr-only">[^<]+<\/span>/);
+  });
+});

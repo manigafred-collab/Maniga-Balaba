@@ -590,7 +590,7 @@ function StylePanel({ editor }: { editor: EditorApi }) {
 // -------------------------------------------------------------------- infos
 
 function InfosPanel({ editor }: { editor: EditorApi }) {
-  const { site, apply, readOnly, projectId } = editor;
+  const { site, apply, run, readOnly, projectId } = editor;
   const c = site.contact;
   const contactField = (key: "email" | "phone" | "whatsapp" | "address" | "hours", label: string, hint?: string, multiline = false) => (
     <TextField label={label} value={c[key]} hint={hint} multiline={multiline} disabled={readOnly} onCommit={(value) => apply([{ op: "setContact", [key]: value }], `contact:${key}`)} />
@@ -601,6 +601,15 @@ function InfosPanel({ editor }: { editor: EditorApi }) {
         <TextField label="Nom de l'activité" value={site.identity.name} maxLength={80} disabled={readOnly} onCommit={(name) => (name.trim() ? apply([{ op: "setIdentity", name }], "identity:name") : "Le nom ne peut pas être vide")} />
         <TextField label="Accroche" value={site.identity.tagline} maxLength={160} disabled={readOnly} onCommit={(tagline) => apply([{ op: "setIdentity", tagline }], "identity:tagline")} />
         <ImageField label="Logo" image={site.identity.logo} projectId={projectId} disabled={readOnly} removeMode="none" onChange={(logo) => apply([{ op: "setIdentity", logo }])} />
+        {site.identity.logo?.src && (
+          <Toggle
+            label="Afficher le nom à côté du logo"
+            hint="Décochez si votre logo contient déjà le nom de l'activité."
+            checked={site.identity.showName !== false}
+            disabled={readOnly}
+            onChange={(showName) => run([{ op: "setIdentity", showName }])}
+          />
+        )}
       </PanelSection>
       <PanelSection title="Coordonnées">
         <p className="text-xs text-muted">Elles s&apos;affichent dans le pied de page et la section Contact. Laissez vide ce que vous ne souhaitez pas publier : rien n&apos;est inventé.</p>

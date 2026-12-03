@@ -15,6 +15,8 @@ export interface ComposeContext {
   /** Graine déterministe : même prompt, même variante ; prompts différents, sites différents. */
   seed: number;
   animation: "none" | "subtle" | "premium";
+  /** Couleurs demandées par le client : elles remplacent celles du modèle. */
+  colors?: { primary?: string; accent?: string; background?: string } | null;
 }
 
 /** Hachage FNV-1a 32 bits, stable entre exécutions. */
@@ -128,7 +130,10 @@ function offerSection(spec: SectorSpec, id: string, hue: number, preview: boolea
 export function composeSite(ctx: ComposeContext): SiteConfig {
   const spec = SECTORS_BY_ID[ctx.sector];
   const seed = ctx.seed;
-  const [primary, background, accent] = spec.palettes[seed % spec.palettes.length];
+  const [templatePrimary, templateBackground, templateAccent] = spec.palettes[seed % spec.palettes.length];
+  const primary = ctx.colors?.primary ?? templatePrimary;
+  const background = ctx.colors?.background ?? templateBackground;
+  const accent = ctx.colors?.accent ?? (ctx.colors?.primary ? undefined : templateAccent);
   const [heading, body] = spec.fonts[(seed >>> 3) % spec.fonts.length];
   const hue = hueOf(primary);
   const f = (t: string) => fill(t, ctx);
@@ -270,6 +275,7 @@ export function composeSite(ctx: ComposeContext): SiteConfig {
       tagline: `${spec.label}${location}`,
       sector: ctx.sector,
       language: ctx.language,
+      showName: true,
     },
     theme: {
       palette: paletteFrom(primary, background, accent),

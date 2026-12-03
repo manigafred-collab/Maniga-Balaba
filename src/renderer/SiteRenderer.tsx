@@ -1,3 +1,4 @@
+import { displayVersion } from "./typography";
 import { Menu, MessageCircle } from "lucide-react";
 import { PLATFORM } from "@/config/platform";
 import { googleFontsUrl } from "@/site/fonts";
@@ -21,7 +22,8 @@ export interface SiteRendererProps {
  * réagissent à la largeur du conteneur (container queries) : le même rendu sert
  * le site publié et l'aperçu ordinateur / tablette / téléphone de l'atelier.
  */
-export function SiteRenderer({ site, page, mode = "live", basePath = "", formAction, formStatus = null }: SiteRendererProps) {
+export function SiteRenderer({ site: rawSite, page: rawPage, mode = "live", basePath = "", formAction, formStatus = null }: SiteRendererProps) {
+  const { site, page } = displayVersion(rawSite, rawPage);
   const ctx: RenderContext = { site, mode, basePath, formAction, formStatus };
   const visible = page.sections.filter((s) => !s.hidden || mode === "edit");
   const firstId = visible[0]?.id;
@@ -60,9 +62,10 @@ function Brand({ ctx }: { ctx: RenderContext }) {
   return (
     <a {...linkProps(ctx, "/")} className="flex min-h-11 items-center gap-3">
       {identity.logo?.src ? (
-        <Media image={identity.logo} className="h-9 w-auto rounded-none! [&_img]:h-9 [&_img]:w-auto [&_img]:object-contain" eager />
+        <Media image={identity.logo} className="h-10 w-auto max-w-[200px] rounded-none! [&_img]:h-10 [&_img]:w-auto [&_img]:max-w-[200px] [&_img]:object-contain" eager />
       ) : null}
-      <span className="[font-family:var(--font-heading)] text-lg font-semibold tracking-tight">{identity.name}</span>
+      {/* Le nom reste lisible par les lecteurs d'écran même quand le logo le contient. */}
+      <span className={identity.logo?.src && identity.showName === false ? "sr-only" : "[font-family:var(--font-heading)] text-lg font-semibold tracking-tight"}>{identity.name}</span>
     </a>
   );
 }

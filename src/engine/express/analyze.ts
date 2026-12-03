@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ANALYZE_SYSTEM, asData } from "@/ai/prompts";
+import { extractColors, type RequestedColors } from "./colors";
 import type { AIClient } from "@/ai/client";
 import type { AICallRecord } from "@/ai/types";
 import { LANGUAGES, SECTOR_IDS, type Language, type SectorId } from "@/site/constants";
@@ -14,6 +15,8 @@ export interface PromptAnalysis {
   language: Language;
   style: "minimal" | "premium";
   contact: { email: string; phone: string; whatsapp: string; address: string };
+  /** Couleurs explicitement demandées (sinon celles du modèle sectoriel). */
+  colors: RequestedColors | null;
 }
 
 export function normalize(text: string): string {
@@ -29,6 +32,12 @@ const KNOWN_CITIES = [
   "Conakry", "Libreville", "Brazzaville", "Kinshasa", "Lubumbashi", "Nouakchott", "N'Djamena", "Bangui",
   "Kigali", "Bujumbura", "Antananarivo", "Casablanca", "Rabat", "Marrakech", "Tunis", "Alger", "Paris",
   "Lyon", "Marseille", "Toulouse", "Bordeaux", "Lille", "Nantes", "Bruxelles", "Genève", "Montréal", "Québec",
+];
+
+const COUNTRIES = [
+  "cote d", "senegal", "mali", "burkina", "benin", "togo", "cameroun", "gabon", "congo", "guinee", "niger", "maroc",
+  "tunisie", "algerie", "france", "belgique", "suisse", "canada", "madagascar", "rwanda", "burundi", "tchad",
+  "mauritanie", "centrafrique", "ghana", "nigeria", "afrique",
 ];
 
 const SCORED_SECTORS = SECTORS.map((s) => ({ id: s.id, keywords: s.keywords.map(normalize) }));
@@ -63,8 +72,10 @@ function extractCity(prompt: string): string {
   for (const city of KNOWN_CITIES) {
     if (new RegExp(`\\b${normalize(city).replace(/[-']/g, "[-' ]")}\\b`).test(text)) return city;
   }
-  const m = prompt.match(/\b(?:à|au|en|sur|dans la ville de|in)\s+([A-ZÀ-Ý][a-zà-ÿ'-]{2,}(?:[ -][A-ZÀ-Ý][a-zà-ÿ'-]{2,})?)/);
-  return m ? m[1] : "";
+  // « à Bouaké », « in Lagos » ; pas « en … » ni « au … », qui précèdent surtout un pays.
+  const m = prompt.match(/(?:^|[\s,(])(?:à|sur|dans la ville de|in)\s+([A-ZÀ-Ý][a-zà-ÿ'-]{2,}(?:[ -][A-ZÀ-Ý][a-zà-ÿ'-]{2,})?)/);
+  if (!m) return "";
+  return COUNTRIES.some((c) => normalize(m[1]).startsWith(c)) ? "" : m[1];
 }
 
 function extractContact(prompt: string): PromptAnalysis["contact"] {
@@ -104,6 +115,7 @@ export function analyzeHeuristic(prompt: string, options: AnalyzeOptions = {}): 
     language: options.language ?? detectLanguage(prompt),
     style: options.style ?? detectStyle(prompt),
     contact: extractContact(prompt),
+    colors: extractColors(prompt),
   };
 }
 

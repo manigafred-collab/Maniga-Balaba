@@ -92,6 +92,7 @@ export async function runExpress(
     contact: { email: contact.email ?? "", phone: contact.phone ?? "", whatsapp: contact.whatsapp ?? "", address: contact.address ?? "" },
     seed: hashString(`${input.prompt}|${analysis.name}`),
     animation: analysis.style === "premium" ? "premium" : "subtle",
+    colors: analysis.colors,
   });
   if (input.logo) site.identity.logo = input.logo;
 

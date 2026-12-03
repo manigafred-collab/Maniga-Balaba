@@ -75,3 +75,27 @@ describe("moteur Express", () => {
     assert.equal(typeof result.metrics.costUsd, "number");
   });
 });
+
+describe("lecture de la demande : couleurs et ville", () => {
+  const isa = `Isa Shop est une boutique en ligne de sacs à main, de chaussures et de bijoux pour femmes, basée à [ville], en Côte d'Ivoire.
+Commandes par WhatsApp. Style souhaité : élégant et féminin, couleurs prune, doré et rose poudré.`;
+
+  it("applique les couleurs demandées (prune, doré, rose poudré)", async () => {
+    const { extractColors } = await import("@/engine/express/colors");
+    assert.deepEqual(extractColors(isa), { primary: "#5B2A4E", accent: "#C39A4C", background: "#F2DCD6" });
+    // Une couleur qui décrit un produit n'est pas une demande de charte graphique.
+    assert.equal(extractColors("Vente de sacs noirs et de chaussures rouges à Dakar."), null);
+    const { composeSite } = await import("@/templates");
+    const site = composeSite({ name: "Isa Shop", city: "", sector: "ecommerce", language: "fr", contact: { email: "", phone: "", whatsapp: "", address: "" }, seed: 1, animation: "premium", colors: extractColors(isa) });
+    assert.equal(site.theme.palette.primary, "#5B2A4E");
+    assert.equal(site.theme.palette.background, "#F2DCD6");
+    assert.ok(safeParseSite(site).success);
+  });
+
+  it("ne prend pas un pays pour une ville", async () => {
+    const { analyzeHeuristic } = await import("@/engine/express/analyze");
+    assert.equal(analyzeHeuristic(isa).city, "");
+    assert.equal(analyzeHeuristic("Boutique de sacs basée à Bouaké, en Côte d'Ivoire").city, "Bouaké");
+    assert.equal(analyzeHeuristic("Salon de coiffure au Sénégal, à Ziguinchor").city, "Ziguinchor");
+  });
+});

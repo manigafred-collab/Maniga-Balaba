@@ -51,7 +51,13 @@ export const editOpSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("removePage"), pageId: idRef, destructive: z.boolean().optional() }),
   z.object({ op: z.literal("renamePage"), pageId: idRef, title: z.string().min(1).max(60), slug: z.string().max(60).optional(), showInNav: z.boolean().optional() }),
   z.object({ op: z.literal("setSeo"), pageId: idRef.optional(), title: z.string().max(70).optional(), description: z.string().max(170).optional() }),
-  z.object({ op: z.literal("setIdentity"), name: z.string().min(1).max(80).optional(), tagline: z.string().max(160).optional(), logo: imageSchema.nullable().optional() }),
+  z.object({
+    op: z.literal("setIdentity"),
+    name: z.string().min(1).max(80).optional(),
+    tagline: z.string().max(160).optional(),
+    logo: imageSchema.nullable().optional(),
+    showName: z.boolean().optional(),
+  }),
   z.object({
     op: z.literal("setContact"),
     email: z.string().max(120).optional(),
@@ -262,6 +268,7 @@ function applyOne(site: SiteConfig, op: EditOp): void {
       if (op.tagline !== undefined) site.identity.tagline = op.tagline;
       if (op.logo === null) delete site.identity.logo;
       else if (op.logo) site.identity.logo = op.logo;
+      if (op.showName !== undefined) site.identity.showName = op.showName;
       return;
     case "setContact": {
       const { op: _op, ...rest } = op;
