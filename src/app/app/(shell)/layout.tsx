@@ -4,17 +4,21 @@ import { NavLinks } from "@/components/dashboard/NavLinks";
 import { Logo } from "@/components/marketing/chrome";
 import { Alert } from "@/components/ui";
 import { isStaff } from "@/server/auth/guard";
+import { WorkspaceSwitcher } from "@/components/team/Team";
 import { appContext, simulatedServices } from "@/server/context";
+import { getRepo } from "@/server/db";
 
 export default async function ShellLayout({ children }: { children: React.ReactNode }) {
-  const { user } = await appContext("/app");
+  const { user, workspace } = await appContext("/app");
   const simulated = simulatedServices();
+  const workspaces = await (await getRepo()).listWorkspacesForUser(user.id);
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="flex flex-col gap-6 border-b border-line bg-white px-4 py-5 md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:border-b-0 md:border-r">
         <div className="px-2">
           <Logo href="/app" />
         </div>
+        <WorkspaceSwitcher current={workspace.id} workspaces={workspaces.map((w) => ({ id: w.id, name: w.name, role: w.role }))} />
         <Link href="/app/nouveau" className="rounded-xl bg-indigo px-4 py-2.5 text-center font-semibold text-white hover:bg-indigo-dark">
           Nouveau site
         </Link>
@@ -23,9 +27,11 @@ export default async function ShellLayout({ children }: { children: React.ReactN
             items={[
               { href: "/app", label: "Vue générale" },
               { href: "/app/sites", label: "Mes sites" },
+              { href: "/app/boutique", label: "Boutiques" },
               { href: "/app/messages", label: "Messages reçus" },
               { href: "/app/generations", label: "Historique des générations" },
               { href: "/app/consommation", label: "Consommation IA" },
+              { href: "/app/equipe", label: "Équipe" },
               { href: "/app/abonnement", label: "Abonnement et factures" },
               { href: "/app/parametres", label: "Paramètres" },
             ]}

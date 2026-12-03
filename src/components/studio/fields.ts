@@ -45,6 +45,7 @@ const LABELS: Record<string, string> = {
   showForm: "Afficher le formulaire",
   showDetails: "Afficher les coordonnées",
   highlighted: "Mettre en avant",
+  category: "Catégorie affichée (vide : tous les produits)",
 };
 
 const ITEM_LABELS: Record<string, string> = {
@@ -60,7 +61,7 @@ const ITEM_LABELS: Record<string, string> = {
 
 const LONG = new Set(["text", "body", "subtitle", "a", "description", "quote"]);
 /** Propriétés gérées ailleurs (actions de section) ou techniques. */
-const SKIP = new Set(["id", "type", "hidden", "tone", "variant", "placeholder", "src"]);
+const SKIP = new Set(["id", "type", "hidden", "tone", "variant", "placeholder", "src", "layout", "limit"]);
 
 export function labelFor(key: string): string {
   return LABELS[key] ?? key;

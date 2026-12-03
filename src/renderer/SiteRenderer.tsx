@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import type { Catalog } from "@/commerce/catalog";
 import { displayVersion } from "./typography";
 import { Menu, MessageCircle } from "lucide-react";
 import { PLATFORM } from "@/config/platform";
@@ -14,6 +16,9 @@ export interface SiteRendererProps {
   basePath?: string;
   formAction?: string;
   formStatus?: "sent" | "error" | null;
+  catalog?: Catalog;
+  /** Contenu principal à la place des sections (page produit). */
+  main?: (ctx: RenderContext) => ReactNode;
 }
 
 /**
@@ -22,9 +27,9 @@ export interface SiteRendererProps {
  * réagissent à la largeur du conteneur (container queries) : le même rendu sert
  * le site publié et l'aperçu ordinateur / tablette / téléphone de l'atelier.
  */
-export function SiteRenderer({ site: rawSite, page: rawPage, mode = "live", basePath = "", formAction, formStatus = null }: SiteRendererProps) {
+export function SiteRenderer({ site: rawSite, page: rawPage, mode = "live", basePath = "", formAction, formStatus = null, catalog, main }: SiteRendererProps) {
   const { site, page } = displayVersion(rawSite, rawPage);
-  const ctx: RenderContext = { site, mode, basePath, formAction, formStatus };
+  const ctx: RenderContext = { site, mode, basePath, formAction, formStatus, catalog };
   const visible = page.sections.filter((s) => !s.hidden || mode === "edit");
   const firstId = visible[0]?.id;
 
@@ -37,7 +42,7 @@ export function SiteRenderer({ site: rawSite, page: rawPage, mode = "live", base
       <link rel="stylesheet" href={googleFontsUrl([site.theme.fonts.heading, site.theme.fonts.body])} precedence="default" />
       <SiteHeader ctx={ctx} page={page} />
       <main id="contenu">
-        {visible.map((section) => (
+        {main ? main(ctx) : visible.map((section) => (
           <div key={section.id} className={section.hidden ? "opacity-40" : undefined}>
             <RenderSection ctx={ctx} section={section} first={section.id === firstId} />
           </div>

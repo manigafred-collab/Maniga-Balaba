@@ -7,6 +7,7 @@ import { Button } from "@/components/ui";
 import { createHistory, push, redo as redoHistory, undo as undoHistory, canRedo, canUndo, type History } from "@/editor/history";
 import { applyOps, type EditOp } from "@/editor/operations";
 import { cn } from "@/lib/cn";
+import type { Catalog } from "@/commerce/catalog";
 import { SiteRenderer } from "@/renderer/SiteRenderer";
 import type { SiteConfig } from "@/site/schema";
 import { api, ApiError, errorMessage } from "./api";
@@ -35,9 +36,11 @@ export interface StudioProps {
   rootDomain: string;
   localSites: boolean;
   appHost: string;
+  /** Produits de la boutique, pour afficher les sections « Produits » dans l'aperçu. */
+  catalog?: Catalog;
 }
 
-export function Studio({ project, readOnly, publication: initialPublication, limits, credits: initialCredits, simulatedAI, emailVerified, rootDomain, localSites, appHost }: StudioProps) {
+export function Studio({ project, readOnly, publication: initialPublication, limits, credits: initialCredits, simulatedAI, emailVerified, rootDomain, localSites, appHost, catalog }: StudioProps) {
   const projectId = project.id;
   // --------------------------------------------------------------- état du site
   const historyRef = useRef<History>(createHistory(project.config));
@@ -443,7 +446,7 @@ export function Studio({ project, readOnly, publication: initialPublication, lim
                 {/* La transformation sert aussi de repère aux éléments « fixed » du site (bouton WhatsApp). */}
                 <div style={{ width: deviceWidth, height: frameHeight / scale, transform: `scale(${scale})`, transformOrigin: "top left" }}>
                   <div ref={canvasRef} className="studio-canvas h-full overflow-y-auto overscroll-contain" onClick={onCanvasClick} onSubmitCapture={(e) => e.preventDefault()}>
-                    <SiteRenderer site={site} page={page} mode="edit" />
+                    <SiteRenderer site={site} page={page} mode="edit" catalog={catalog} />
                   </div>
                 </div>
               </div>

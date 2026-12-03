@@ -221,6 +221,18 @@ export const textSection = z.object({
   body: text(5000),
 });
 
+/** Produits de la boutique (catalogue géré dans l'espace « Boutique », pas dans le site). */
+export const productsSection = z.object({
+  ...base,
+  type: z.literal("products"),
+  title: optionalText(120),
+  subtitle: optionalText(300),
+  /** Filtre par catégorie ("" = tous les produits en vente). */
+  category: optionalText(60),
+  limit: z.number().int().min(1).max(48).default(12),
+  layout: z.enum(["grid", "list"]).default("grid"),
+});
+
 export const sectionSchema = z.discriminatedUnion("type", [
   heroSection,
   featuresSection,
@@ -237,6 +249,7 @@ export const sectionSchema = z.discriminatedUnion("type", [
   listingsSection,
   statsSection,
   textSection,
+  productsSection,
 ]);
 
 export const pageSchema = z.object({

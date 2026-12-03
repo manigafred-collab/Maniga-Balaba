@@ -7,6 +7,8 @@ import { findPage } from "@/site/schema";
 import { requireProject } from "@/server/auth/guard";
 import { appContext } from "@/server/context";
 import { getVersionConfig } from "@/server/services/projects";
+import { ProductView } from "@/renderer/product";
+import { publicCatalog } from "@/server/services/store";
 
 export const metadata: Metadata = { title: "Aperçu privé", robots: { index: false, follow: false } };
 
@@ -28,7 +30,11 @@ export default async function PreviewPage({ params, searchParams }: { params: Pr
     site = version.config;
     label = `Version n°${version.number} · ${version.label}`;
   }
-  const page = findPage(site, (path ?? []).join("/"));
+  const catalog = await publicCatalog(project.id);
+  const segments = (path ?? []).map(decodeURIComponent);
+  const product = segments[0] === "produit" && segments.length === 2 ? catalog.products.find((p) => p.slug === segments[1]) : undefined;
+  const home = findPage(site, "");
+  const page = product && home ? { ...home, id: "__produit", slug: `produit/${product.slug}`, title: product.name, showInNav: false, sections: [] } : findPage(site, segments.join("/"));
   if (!page) notFound();
   const basePath = `/app/atelier/${project.id}/apercu`;
 
@@ -42,7 +48,7 @@ export default async function PreviewPage({ params, searchParams }: { params: Pr
           Retour à l&apos;atelier
         </Link>
       </div>
-      <SiteRenderer site={site} page={page} basePath={basePath} />
+      <SiteRenderer site={site} page={page} basePath={basePath} catalog={catalog} main={product ? (ctx) => <ProductView ctx={ctx} product={product} related={[]} preview /> : undefined} />
     </>
   );
 }

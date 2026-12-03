@@ -24,7 +24,7 @@ const REWRITABLE: Record<string, number> = {
 };
 
 /** Champs jamais transmis : prix, liens, médias, identifiants, témoignages. */
-const FROZEN = new Set(["price", "href", "src", "alt", "id", "icon", "type", "variant", "tone", "quote", "author", "role", "value", "period"]);
+const FROZEN = new Set(["price", "href", "src", "alt", "id", "icon", "type", "variant", "tone", "quote", "author", "role", "value", "period", "category", "layout"]);
 
 /** Sections que l'IA ne réécrit pas (contenu propre au client). */
 const CLIENT_OWNED = new Set(["testimonials", "stats", "team", "pricing"]);

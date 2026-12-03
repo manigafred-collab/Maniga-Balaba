@@ -58,6 +58,7 @@ export const PLANS: Record<PlanId, Plan> = {
 export const CREDIT_COSTS = {
   expressGeneration: 5,
   aiEdit: 1,
+  productDraft: 1,
 } as const;
 
 export interface PlanPrice {

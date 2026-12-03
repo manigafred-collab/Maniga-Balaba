@@ -6,7 +6,7 @@ import { detectSector } from "@/engine/express/analyze";
 import { runExpress, type ExpressEvent } from "@/engine/express/pipeline";
 import { safeParseSite } from "@/site/schema";
 
-const mock = () => createAIClient({ provider: "mock", models: { analyze: "simulation", copy: "simulation", edit: "simulation" }, pricing: {} });
+const mock = () => createAIClient({ provider: "mock", models: { analyze: "simulation", copy: "simulation", edit: "simulation", product: "simulation" }, pricing: {} });
 
 /** Fournisseur qui répond n'importe quoi : le moteur doit retomber sur ses pieds. */
 const broken: AIProvider = {
@@ -20,7 +20,8 @@ const broken: AIProvider = {
 const hostile: AIProvider = {
   id: "anthropic",
   async complete({ messages }) {
-    const user = messages[0].content;
+    const first = messages[0].content;
+    const user = typeof first === "string" ? first : "";
     if (user.includes("<textes>")) {
       const match = user.match(/<textes>\s*([\s\S]*?)\s*<\/textes>/);
       const texts = JSON.parse(match ? match[1] : "{}") as Record<string, string>;
@@ -53,14 +54,14 @@ describe("moteur Express", () => {
   });
 
   it("reste valide si l'IA répond n'importe quoi (secours déterministe)", async () => {
-    const ai = createAIClient({ provider: "openai", models: { analyze: "m", copy: "m", edit: "m" }, pricing: {} }, broken);
+    const ai = createAIClient({ provider: "openai", models: { analyze: "m", copy: "m", edit: "m", product: "m" }, pricing: {} }, broken);
     const result = await runExpress({ prompt: "Boulangerie pâtisserie artisanale à Lomé" }, ai);
     assert.ok(safeParseSite(result.site).success);
     assert.ok(result.metrics.calls.some((c) => c.fallbackUsed));
   });
 
   it("n'accepte ni code ni affirmations inventées venant de l'IA", async () => {
-    const ai = createAIClient({ provider: "anthropic", models: { analyze: "m", copy: "m", edit: "m" }, pricing: {} }, hostile);
+    const ai = createAIClient({ provider: "anthropic", models: { analyze: "m", copy: "m", edit: "m", product: "m" }, pricing: {} }, hostile);
     const result = await runExpress({ prompt: "Restaurant sénégalais à Dakar" }, ai);
     const json = JSON.stringify(result.site);
     assert.ok(!json.includes("98 %"), "chiffre inventé repris");
@@ -70,7 +71,7 @@ describe("moteur Express", () => {
   });
 
   it("calcule le coût seulement si les tarifs sont fournis", async () => {
-    const ai = createAIClient({ provider: "anthropic", models: { analyze: "m", copy: "m", edit: "m" }, pricing: { m: { input: 1, output: 2 } } }, hostile);
+    const ai = createAIClient({ provider: "anthropic", models: { analyze: "m", copy: "m", edit: "m", product: "m" }, pricing: { m: { input: 1, output: 2 } } }, hostile);
     const result = await runExpress({ prompt: "Restaurant à Dakar" }, ai);
     assert.equal(typeof result.metrics.costUsd, "number");
   });

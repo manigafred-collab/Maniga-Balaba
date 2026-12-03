@@ -69,6 +69,8 @@ function placeholder(alt: string, hue: number, n: number): Image {
 function offerSection(spec: SectorSpec, id: string, hue: number, preview: boolean): Section {
   const items = preview ? spec.offer.items.slice(0, 3) : spec.offer.items;
   switch (spec.offer.kind) {
+    case "products":
+      return { id, type: "products", hidden: false, tone: "default", title: spec.offer.title, subtitle: "", category: "", limit: preview ? 8 : 48, layout: "grid" };
     case "menu":
       return {
         id,

@@ -20,6 +20,7 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   listings: "Annonces / catalogue",
   stats: "Chiffres clés",
   text: "Texte libre",
+  products: "Produits de la boutique",
 };
 
 const ph = (n: number) => ({ alt: "[Décrivez cette image]", placeholder: { hue: (200 + n * 37) % 360, pattern: (["waves", "grid", "blob", "stripes"] as const)[n % 4] } });
@@ -57,6 +58,8 @@ export function defaultSection(type: SectionType, id: string): Section {
       return { ...base, type, title: "", items: [{ value: "[Chiffre réel]", label: "[Ce qu'il mesure]" }] };
     case "text":
       return { ...base, type, title: "[Titre]", body: "[Votre texte]" };
+    case "products":
+      return { ...base, type, title: "Nos produits", subtitle: "", category: "", limit: 12, layout: "grid" };
   }
 }
 

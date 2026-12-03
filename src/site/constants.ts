@@ -110,6 +110,7 @@ export const SECTION_TYPES = [
   "menu",
   "listings",
   "stats",
+  "products",
   "text",
 ] as const;
 export type SectionType = (typeof SECTION_TYPES)[number];

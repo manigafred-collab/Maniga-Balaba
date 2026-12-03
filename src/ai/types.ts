@@ -1,7 +1,15 @@
 import type { ZodType, ZodTypeDef } from "zod";
 
 /** Tâches IA. Chacune est routée vers un modèle adapté à sa complexité. */
-export type AITask = "analyze" | "copy" | "edit";
+export type AITask = "analyze" | "copy" | "edit" | "product";
+
+/** Image jointe à une demande (photo de produit). */
+export interface AIImage {
+  mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
+  base64: string;
+}
+
+export type AIContent = string | ({ type: "text"; text: string } | { type: "image"; image: AIImage })[];
 
 export type ProviderId = "mock" | "anthropic" | "openai";
 
@@ -13,6 +21,8 @@ export interface AIRequest<T> {
   schema: ZodType<T, ZodTypeDef, unknown>;
   maxTokens: number;
   timeoutMs: number;
+  /** Images jointes au message (modèles capables de les lire). */
+  images?: AIImage[];
   /** Résultat déterministe utilisé par le fournisseur simulé, et en secours si l'IA échoue. */
   fallback: () => T;
 }
@@ -44,7 +54,7 @@ export interface AIProvider {
   complete(input: {
     model: string;
     system: string;
-    messages: { role: "user" | "assistant"; content: string }[];
+    messages: { role: "user" | "assistant"; content: AIContent }[];
     maxTokens: number;
     signal: AbortSignal;
     json: boolean;

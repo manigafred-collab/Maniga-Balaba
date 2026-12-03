@@ -1,4 +1,5 @@
 import { HttpError } from "@/lib/http";
+import { shopConfig, type Catalog, type PublicProduct } from "@/commerce/catalog";
 import { discountInputSchema, productInputSchema, readStoreSettings, slugify, storeSettingsSchema, type StoreSettings } from "@/commerce/settings";
 import { requireProject } from "@/server/auth/guard";
 import { openSecret, sealSecret } from "@/server/auth/secrets";
@@ -215,26 +216,6 @@ export async function deleteDiscount(user: User, projectId: string, id: string):
 
 // ---------------------------------------------------------------- catalogue public
 
-export interface PublicProduct {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  price: number;
-  compareAtPrice: number | null;
-  images: string[];
-  options: Product["options"];
-  offers: Product["offers"];
-  available: boolean;
-  category: string;
-}
-
-export interface Catalog {
-  projectId: string;
-  currency: string;
-  products: PublicProduct[];
-}
-
 export function toPublicProduct(p: Product): PublicProduct {
   return {
     id: p.id,
@@ -251,9 +232,9 @@ export function toPublicProduct(p: Product): PublicProduct {
   };
 }
 
-/** Produits actifs d'un site, pour son rendu (aucune donnée interne : ni stock exact, ni brouillons). */
+/** Produits actifs d'un site et réglages publics, pour son rendu (ni stock exact, ni brouillons, ni secrets). */
 export async function publicCatalog(projectId: string): Promise<Catalog> {
   const repo = await getRepo();
   const [products, settings] = await Promise.all([repo.listProducts(projectId, { activeOnly: true }), storeSettings(projectId)]);
-  return { projectId, currency: settings.currency, products: products.map(toPublicProduct) };
+  return { products: products.map(toPublicProduct), shop: shopConfig(projectId, settings) };
 }
