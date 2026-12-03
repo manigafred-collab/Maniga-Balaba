@@ -97,12 +97,13 @@ create index workspace_invitations_workspace_idx on workspace_invitations (works
 
 -- Défense en profondeur (Supabase) : l'API de données publique de Supabase ne
 -- doit lire aucune table. La sécurité au niveau des lignes, sans aucune règle,
--- bloque les rôles « anon » et « authenticated » ; le serveur de l'application,
--- propriétaire des tables, n'est pas concerné.
+-- bloque les rôles « anon » et « authenticated ». Le serveur de l'application se
+-- connecte avec le même rôle que cette migration, propriétaire des tables : il
+-- n'est pas concerné (seules les tables dont ce rôle est propriétaire sont touchées).
 do $$
 declare t record;
 begin
-  for t in select tablename from pg_tables where schemaname = 'public' loop
+  for t in select tablename from pg_tables where schemaname = 'public' and tableowner = current_user loop
     execute format('alter table public.%I enable row level security', t.tablename);
   end loop;
 end $$;
