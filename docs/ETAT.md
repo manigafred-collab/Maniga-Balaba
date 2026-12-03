@@ -4,6 +4,8 @@ Ce document distingue ce qui **fonctionne et a été vérifié**, ce qui **fonct
 
 ## 1. Vérifications réellement exécutées
 
+**Confirmation, anti-fraude, livraison, notifications, premiers pas** — branche `livraison`, GitHub Actions du 3 décembre 2026 (exécution 47204364891) : **toutes les étapes réussies** — 127 tests unitaires (dont chiffrement Web Push vérifié par déchiffrement selon la RFC 8291 et signature VAPID), 36 tests PostgreSQL (dont ordre de la file d'appels, doublons, numéros bloqués, soldes des livreurs, conseils envoyés une seule fois), 23 tests de bout en bout (dont « Injoignable », confirmation, ajout d'un livreur et feuille de route). Migration `0003` appliquée à la base de production (succès). Non vérifiée en conditions réelles : la réception d'une notification sur un vrai téléphone.
+
 **Boutique, équipe, comptes** — branche `boutique`, GitHub Actions du 3 décembre 2026 (exécution 47179101518, commit `f6db3dc`) : **toutes les étapes réussies**. Next.js 16.5.0, PostgreSQL 16.
 
 | Vérification | Résultat |
