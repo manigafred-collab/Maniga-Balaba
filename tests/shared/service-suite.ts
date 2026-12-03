@@ -13,6 +13,7 @@ import { applyOps } from "@/editor/operations";
 import { createDiscount, createProduct, deleteProduct, getStoreForUser, listProductsForUser, publicCatalog, setMetaCapiToken, updateProduct, updateStoreSettings } from "@/server/services/store";
 import { checkDiscount, createManualOrder, exportOrdersCsv, placePublicOrder, recordVisit, salesDashboard, setOrderStatus } from "@/server/services/orders";
 import { acceptInvitation, changeMemberRole, inviteMember, removeMember, teamOverview } from "@/server/services/team";
+import { deleteAccount, signInWithGoogle } from "@/server/services/accounts";
 import { makeUser, useRepo } from "../helpers";
 
 const status = async (promise: Promise<unknown>): Promise<number> => {
@@ -423,6 +424,33 @@ export function serviceSuite(label: string, setup: () => Promise<Repository>) {
       const owner = await makeUser(repo);
       await inviteMember(owner, owner.workspaceId, { email: "un@exemple.test", role: "editor" });
       assert.equal(await status(inviteMember(owner, owner.workspaceId, { email: "deux@exemple.test", role: "editor" })), 402);
+    });
+  });
+
+  describe("compte : Google et suppression", () => {
+    it("connecte avec Google et neutralise un compte non confirmé créé par un tiers", async () => {
+      const squatter = await makeUser(repo, { verified: false, email: "victime@exemple.test" });
+      const before = (await repo.getUserById(squatter.id))!.passwordHash;
+      const user = await signInWithGoogle({ email: "Victime@exemple.test", name: "Victime", ip: "4.4.4.4" });
+      assert.equal(user.id, squatter.id);
+      assert.ok(user.emailVerifiedAt);
+      assert.notEqual(user.passwordHash, before);
+      const fresh = await signInWithGoogle({ email: "nouveau@exemple.test", name: "Nouveau", ip: "4.4.4.5" });
+      assert.equal((await repo.listWorkspacesForUser(fresh.id)).length, 1);
+    });
+
+    it("supprime le compte : sites dépubliés, données personnelles effacées", async () => {
+      const { user, project } = await generated("Salon de coiffure à Lomé");
+      await publish(user, project.id, "salon-supprime", "1.1.1.1");
+      assert.equal(await status(deleteAccount(user, { password: "faux-mot-de-passe", confirm: user.email, ip: "1.1.1.1" })), 400);
+      assert.equal(await status(deleteAccount(user, { password: "un-mot-de-passe-solide", confirm: "autre@exemple.test", ip: "1.1.1.1" })), 400);
+      await deleteAccount(user, { password: "un-mot-de-passe-solide", confirm: user.email, ip: "1.1.1.1" });
+      const gone = (await repo.getUserById(user.id))!;
+      assert.equal(gone.disabled, true);
+      assert.ok(!gone.email.includes(user.email));
+      assert.equal(await repo.getProject(project.id), null);
+      assert.equal((await repo.getPublication(project.id))?.status, "unpublished");
+      assert.equal(await repo.getUserByEmail(user.email), null);
     });
   });
 }

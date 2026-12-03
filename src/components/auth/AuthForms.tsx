@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 
 async function postJson(url: string, body: unknown) {
@@ -16,8 +16,16 @@ export function safeNext(next: string | null | undefined, fallback = "/app"): st
   return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
 }
 
-export function SignupForm({ next }: { next?: string }) {
+export function SignupForm({ next, turnstileSiteKey }: { next?: string; turnstileSiteKey?: string | null }) {
   const router = useRouter();
+  useEffect(() => {
+    if (!turnstileSiteKey || document.querySelector("script[data-turnstile]")) return;
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    script.async = true;
+    script.dataset.turnstile = "1";
+    document.head.appendChild(script);
+  }, [turnstileSiteKey]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -52,6 +60,7 @@ export function SignupForm({ next }: { next?: string }) {
       <Field label="Mot de passe" htmlFor="password" hint="10 caractères au moins.">
         <Input id="password" name="password" type="password" required minLength={10} autoComplete="new-password" />
       </Field>
+      {turnstileSiteKey && <div className="cf-turnstile" data-sitekey={turnstileSiteKey} data-language="fr" />}
       {error && <Alert tone="danger">{error}</Alert>}
       <Button type="submit" size="lg" disabled={busy}>
         {busy ? "Création du compte…" : "Créer mon compte"}

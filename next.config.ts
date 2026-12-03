@@ -5,14 +5,17 @@ import type { NextConfig } from "next";
 // boutique les a configurés. Les styles et scripts « inline » restent nécessaires
 // à Next.js sans nonce ; le contenu généré par l'IA n'est jamais du code.
 const PIXELS_SCRIPT = "https://connect.facebook.net https://analytics.tiktok.com";
+// Vérification anti-robots de l'inscription (Cloudflare Turnstile), si configurée.
+const TURNSTILE = "https://challenges.cloudflare.com";
 const PIXELS_CONNECT = "https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://*.tiktok.com";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${PIXELS_SCRIPT}` + (process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"),
+  `script-src 'self' 'unsafe-inline' ${PIXELS_SCRIPT} ${TURNSTILE}` + (process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"),
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   `connect-src 'self' ${PIXELS_CONNECT}`,
+  `frame-src ${TURNSTILE}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://checkout.stripe.com",

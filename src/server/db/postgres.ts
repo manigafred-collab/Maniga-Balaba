@@ -52,6 +52,7 @@ export function createPostgresRepository(url: string, options: { max?: number } 
       return one(await sql<User[]>`select * from users where email = ${email.trim().toLowerCase()}`);
     },
     async updateUser(id, patch) {
+      if (patch.email !== undefined) await sql`update users set email = ${patch.email.trim().toLowerCase()} where id = ${id}`;
       if (patch.name !== undefined) await sql`update users set name = ${patch.name} where id = ${id}`;
       if (patch.passwordHash !== undefined) await sql`update users set password_hash = ${patch.passwordHash} where id = ${id}`;
       if (patch.emailVerifiedAt !== undefined) await sql`update users set email_verified_at = ${patch.emailVerifiedAt} where id = ${id}`;

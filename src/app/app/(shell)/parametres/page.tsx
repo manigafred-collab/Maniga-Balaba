@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ActionButton, PasswordForm } from "@/components/dashboard/actions";
+import { ActionButton, DeleteAccount, PasswordForm } from "@/components/dashboard/actions";
 import { Badge, Card } from "@/components/ui";
 import { appContext } from "@/server/context";
 
@@ -36,8 +36,9 @@ export default async function SettingsPage() {
       <Card className="flex flex-col gap-2 p-6 text-sm">
         <h2 className="text-lg font-semibold">Vos données</h2>
         <p className="text-muted">
-          Pour obtenir une copie de vos données ou supprimer votre compte, écrivez au support depuis la page Contact. La suppression d&apos;un site se fait depuis « Mes sites ».
+          Pour obtenir une copie de vos données, écrivez au support depuis la page Contact. Les commandes de vos boutiques s&apos;exportent en CSV (Boutiques → Commandes). La suppression d&apos;un site se fait depuis « Mes sites ».
         </p>
+        <DeleteAccount email={user.email} />
       </Card>
     </>
   );

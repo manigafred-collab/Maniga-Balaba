@@ -55,7 +55,7 @@ export interface Repository {
   createUser(input: { email: string; name: string; passwordHash: string }): Promise<User>;
   getUserById(id: string): Promise<User | null>;
   getUserByEmail(email: string): Promise<User | null>;
-  updateUser(id: string, patch: Partial<Pick<User, "name" | "passwordHash" | "emailVerifiedAt" | "platformRole" | "disabled">>): Promise<void>;
+  updateUser(id: string, patch: Partial<Pick<User, "email" | "name" | "passwordHash" | "emailVerifiedAt" | "platformRole" | "disabled">>): Promise<void>;
   listUsers(options: { query?: string; limit: number; offset: number }): Promise<{ users: User[]; total: number }>;
 
   createSession(input: { userId: string; tokenHash: string; expiresAt: Date; userAgent: string }): Promise<Session>;

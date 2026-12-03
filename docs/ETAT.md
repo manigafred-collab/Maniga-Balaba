@@ -38,6 +38,9 @@ Ces chiffres seront consolidés (P50/P95 sur 30 jours) dans Administration → V
 - **Atelier** : trois panneaux, aperçu ordinateur/tablette/téléphone, sélection au clic, édition de tous les champs (textes, liens, images, icônes, options, listes), sections (ajout, déplacement, duplication, masquage, suppression confirmée), pages, style, coordonnées, SEO, annuler/rétablir, enregistrement automatique avec détection de conflit, assistant avec aperçu et confirmation des suppressions, versions et restauration.
 - **Publication** : sous-domaine, dépublication, remise en ligne d'une version, domaines personnels vérifiés par TXT, métadonnées SEO, Open Graph, JSON-LD limité aux informations fournies, sitemap.xml et robots.txt par site, formulaire de contact avec anti-robot.
 - **Offres et crédits** : quotas par offre (sites, pages, domaines, stockage, mention), registre de crédits idempotent, recharge mensuelle, crédits rendus en cas d'échec, plafond IA journalier global.
+- **Boutique (chaque site)** : produits (photos, variantes, offres par quantité, prix barré, stock, brouillon), création de fiche par l'IA à partir d'une photo ou d'un lien fournisseur (prix jamais inventé, photos du fournisseur importées seulement après confirmation des droits), pages produit `/produit/<adresse>`, section « Produits », commande à la livraison (montants recalculés par le serveur, stock et numérotation atomiques, code promo, livraison offerte, à prix unique ou par zones), suivi des commandes (statuts, historique, appel et message WhatsApp prérempli, saisie manuelle, export CSV protégé contre les formules), tableau de bord (visites sans cookie, commandes, conversion, encaissé, confirmation, livraison, meilleures ventes), codes promo, compte à rebours jusqu'à une date réelle, pixels Meta et TikTok, API Conversions Meta (données hachées, jeton chiffré), Google Sheets par script Apps Script, e-mail à chaque commande.
+- **Équipe** : invitations par lien réservé à une adresse e-mail (7 jours), rôles éditeur/lecteur, retrait, départ, changement d'espace de travail ; nombre de membres limité par offre.
+- **Compte** : connexion avec Google (si configurée), vérification anti-robots Turnstile à l'inscription (si configurée), suppression du compte en libre-service ; espace client installable sur téléphone (manifeste et icônes).
 - **Paiement par carte** : Stripe Checkout, activation **uniquement** sur notification signée vérifiée côté serveur, idempotente.
 - **Exploitation** : migration de la base de production et sauvegarde hebdomadaire chiffrée par workflows GitHub (lancement manuel confirmé pour la migration) ; confirmation manuelle d'un e-mail par l'administrateur tant que l'envoi d'e-mails n'est pas configuré.
 - **Administration** : vue d'ensemble (P50/P95, taux de réussite, dépense IA), utilisateurs (suspension, rôles, offre et crédits manuels), projets (retrait de la ligne avec motif), générations, IA et coûts, modèles, signalements, journal d'audit.
@@ -52,6 +55,9 @@ Ces chiffres seront consolidés (P50/P95 sur 30 jours) dans Administration → V
 | Images | disque local (développement) ; envoi refusé sur Vercel | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` |
 | E-mails | écrits dans le journal du serveur | `RESEND_API_KEY`, `MAIL_FROM` |
 | Paiement par carte | désactivé ; changement d'offre par l'administrateur | clés et prix Stripe |
+| Connexion avec Google | bouton masqué | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Anti-robots Turnstile | désactivé (limites de débit et pot de miel seulement) | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` |
+| Chiffrement des jetons Meta | jeton gardé côté serveur sans chiffrement | `DATA_ENCRYPTION_KEY` |
 
 L'interface et l'administration affichent un bandeau lorsque l'un de ces services est simulé.
 
@@ -63,11 +69,15 @@ L'interface et l'administration affichent un bandeau lorsque l'un de ces service
 | **Stockage des images en production** | branché sur Supabase Storage (testé avec un faux serveur) ; essai réel en cours sur la boutique de test |
 | **Certificats des domaines personnels** | vérification DNS faite ; l'ajout du domaine chez l'hébergeur (et donc le HTTPS) reste manuel |
 | **Moteur avancé** (génération plus poussée, sur mesure) | interface seulement (`src/engine/advanced`) |
-| Invitations d'équipe | les rôles propriétaire/éditeur/lecteur existent en base et sont contrôlés, mais aucun écran d'invitation |
 | Résiliation d'abonnement en libre-service | via le support ou Stripe ; pas de portail client |
-| Export des données personnelles en libre-service | sur demande au support |
+| Export des données personnelles en libre-service | sur demande au support (les commandes s'exportent en CSV) |
 | Historique des conversations avec l'assistant | non conservé (seules les demandes sont journalisées dans « Générations ») |
-| Panier et paiement sur les sites des clients | le modèle e-commerce est une vitrine (produits, prix, contact) ; pas de commande en ligne |
+| Paiement en ligne sur les boutiques des clients | commandes à la livraison uniquement ; Mobile Money et carte demandent un compte marchand (agrégateur) |
+| Panier multi-produits | une commande par page produit (lot et quantité possibles) ; l'API accepte déjà plusieurs articles |
+| Livreurs (LivreurBI…) | nécessite la documentation de leur API et un compte |
+| Bibliothèque de publicités | non reproduite (conditions d'utilisation de Meta) |
+| Bandeau de consentement aux cookies des pixels | à ajouter si des visiteurs européens sont visés (RGPD) |
+| Notifications push sur téléphone | l'espace client s'installe, mais n'envoie pas encore de notifications push (e-mail seulement) |
 | Limiteur de débit partagé entre plusieurs serveurs | en mémoire par instance |
 | Fichier de verrouillage des dépendances (`package-lock.json`) | absent : chaque installation prend les dernières versions compatibles (la CI a installé Next.js 16.5.0). Le fichier généré par la CI figure dans ses rapports téléchargeables ; à ajouter au dépôt pour figer les versions |
 | Interface de la plateforme en anglais | sites générés en français ou en anglais ; plateforme en français |

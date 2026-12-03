@@ -109,3 +109,35 @@ describe("exports et intégrations", () => {
     }
   });
 });
+
+describe("connexion Google et lecture de pages fournisseur", () => {
+  it("vérifie émetteur, audience, nonce et adresse confirmée du jeton Google", async () => {
+    const { finishGoogle } = await import("@/server/auth/google");
+    process.env.GOOGLE_CLIENT_ID = "client-test";
+    process.env.GOOGLE_CLIENT_SECRET = "secret-test";
+    const token = (claims: Record<string, unknown>) => `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.y`;
+    const fake = (claims: Record<string, unknown>) => (async () => new Response(JSON.stringify({ id_token: token(claims) }))) as unknown as typeof fetch;
+    const good = { iss: "https://accounts.google.com", aud: "client-test", exp: Math.floor(Date.now() / 1000) + 300, nonce: "n1", email: "Awa@Exemple.test", email_verified: true, name: "Awa" };
+    assert.deepEqual(await finishGoogle("code", "v", "n1", fake(good)), { email: "awa@exemple.test", name: "Awa" });
+    await assert.rejects(finishGoogle("code", "v", "autre", fake(good)));
+    await assert.rejects(finishGoogle("code", "v", "n1", fake({ ...good, aud: "pirate" })));
+    await assert.rejects(finishGoogle("code", "v", "n1", fake({ ...good, email_verified: false })));
+    await assert.rejects(finishGoogle("code", "v", "n1", fake({ ...good, exp: 1 })));
+    delete process.env.GOOGLE_CLIENT_ID;
+    delete process.env.GOOGLE_CLIENT_SECRET;
+  });
+
+  it("refuse les adresses internes et lit une fiche produit", async () => {
+    const { isPrivateAddress } = await import("@/server/integrations/safe-fetch");
+    for (const ip of ["127.0.0.1", "10.1.2.3", "169.254.169.254", "192.168.1.1", "172.20.0.1", "::1", "fd00::1", "::ffff:127.0.0.1", "100.64.0.1"]) assert.ok(isPrivateAddress(ip), ip);
+    for (const ip of ["8.8.8.8", "41.202.10.3", "2a00:1450:4007::1"]) assert.ok(!isPrivateAddress(ip), ip);
+    const { extractProductPage, guardClaims } = await import("@/server/services/product-ai");
+    const html = `<html><head><meta property="og:title" content="Sac &amp; cuir"><meta property="og:image" content="/img/sac.jpg"></head><body><script type="application/ld+json">{"@type":"Product","name":"Sac cabas","description":"Sac <b>souple</b>","offers":{"price":"12000","priceCurrency":"XOF"}}</script></body></html>`;
+    const page = extractProductPage(html, "https://fournisseur.exemple/p/1");
+    assert.equal(page.name, "Sac cabas");
+    assert.equal(page.description, "Sac souple");
+    assert.equal(page.price, "12000");
+    assert.deepEqual(page.images, ["https://fournisseur.exemple/img/sac.jpg"]);
+    assert.equal(guardClaims("Un sac élégant. Garanti 5 ans. Livré avec une pochette.", "sac"), "Un sac élégant. Livré avec une pochette.");
+  });
+});
