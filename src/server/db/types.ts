@@ -193,3 +193,135 @@ export interface Report {
   status: "open" | "closed";
   createdAt: Date;
 }
+
+// ------------------------------------------------------------------ boutique
+
+export interface Store {
+  projectId: string;
+  workspaceId: string;
+  /** Réglages bruts ; à lire avec readStoreSettings() (valeurs par défaut). */
+  settings: unknown;
+  /** Secrets (jeton API Conversions…) : jamais envoyés au navigateur. */
+  secrets: Record<string, string>;
+  updatedAt: Date;
+}
+
+export interface ProductOption {
+  name: string;
+  values: string[];
+}
+
+export interface ProductOffer {
+  quantity: number;
+  price: number;
+  label: string;
+}
+
+export interface Product {
+  id: string;
+  projectId: string;
+  workspaceId: string;
+  name: string;
+  slug: string;
+  description: string;
+  price: number;
+  compareAtPrice: number | null;
+  images: string[];
+  options: ProductOption[];
+  offers: ProductOffer[];
+  /** null = stock non suivi (illimité). */
+  stock: number | null;
+  status: "active" | "draft";
+  category: string;
+  position: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export const ORDER_STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled", "returned"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export interface OrderItem {
+  productId: string;
+  name: string;
+  slug: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  options: Record<string, string>;
+  offerLabel: string;
+}
+
+export interface OrderCustomer {
+  name: string;
+  phone: string;
+  email: string;
+  city: string;
+  address: string;
+  note: string;
+  /** Champs personnalisés du formulaire, par libellé. */
+  extra: Record<string, string>;
+}
+
+export interface Order {
+  id: string;
+  projectId: string;
+  workspaceId: string;
+  number: number;
+  status: OrderStatus;
+  customer: OrderCustomer;
+  items: OrderItem[];
+  subtotal: number;
+  shipping: number;
+  discount: number;
+  total: number;
+  currency: string;
+  discountCode: string | null;
+  source: "site" | "manual";
+  paid: boolean;
+  history: { status: OrderStatus; at: string; by: string | null }[];
+  /** Identifiant d'événement partagé entre pixel et API Conversions (déduplication). */
+  eventId: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface DiscountCode {
+  id: string;
+  projectId: string;
+  code: string;
+  type: "percent" | "fixed";
+  value: number;
+  minTotal: number;
+  maxUses: number | null;
+  usedCount: number;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  active: boolean;
+  createdAt: Date;
+}
+
+export interface VisitDay {
+  day: string;
+  visitors: number;
+  views: number;
+}
+
+export interface Invitation {
+  id: string;
+  workspaceId: string;
+  email: string;
+  role: "editor" | "viewer";
+  tokenHash: string;
+  invitedBy: string | null;
+  expiresAt: Date;
+  acceptedAt: Date | null;
+  createdAt: Date;
+}
+
+export interface MemberInfo {
+  userId: string;
+  name: string;
+  email: string;
+  role: MemberRole;
+}

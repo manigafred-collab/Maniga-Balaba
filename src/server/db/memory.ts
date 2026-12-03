@@ -6,16 +6,21 @@ import type {
   AuditEntry,
   AuthToken,
   CreditEntry,
+  DiscountCode,
   Domain,
   FormSubmission,
   GenerationJob,
+  Invitation,
   Membership,
+  Order,
   Payment,
+  Product,
   Project,
   ProjectVersion,
   Publication,
   Report,
   Session,
+  Store,
   Subscription,
   User,
   Workspace,
@@ -43,11 +48,18 @@ interface Tables {
   audit: AuditEntry[];
   submissions: FormSubmission[];
   reports: Report[];
+  stores: (Store & { orderSeq: number })[];
+  products: Product[];
+  orders: Order[];
+  discounts: DiscountCode[];
+  visits: { projectId: string; day: string; visitorHash: string; views: number }[];
+  invitations: Invitation[];
 }
 
 const emptyTables = (): Tables => ({
   users: [], sessions: [], tokens: [], workspaces: [], members: [], projects: [], versions: [], jobs: [], aiCalls: [],
   publications: [], domains: [], assets: [], subscriptions: [], payments: [], credits: [], audit: [], submissions: [], reports: [],
+  stores: [], products: [], orders: [], discounts: [], visits: [], invitations: [],
 });
 
 const clone = <T>(v: T): T => structuredClone(v);
@@ -126,6 +138,47 @@ export function createMemoryRepository(): Repository {
     async getMembership(workspaceId, userId) {
       const m = t.members.find((x) => x.workspaceId === workspaceId && x.userId === userId);
       return m ? clone(m) : null;
+    },
+    async listMembers(workspaceId) {
+      return t.members
+        .filter((m) => m.workspaceId === workspaceId)
+        .map((m) => {
+          const u = t.users.find((x) => x.id === m.userId)!;
+          return { userId: m.userId, name: u.name, email: u.email, role: m.role };
+        });
+    },
+    async setMember(workspaceId, userId, role) {
+      const m = t.members.find((x) => x.workspaceId === workspaceId && x.userId === userId);
+      if (m) m.role = role;
+      else t.members.push({ workspaceId, userId, role });
+    },
+    async removeMember(workspaceId, userId) {
+      t.members = t.members.filter((x) => !(x.workspaceId === workspaceId && x.userId === userId));
+    },
+    async renameWorkspace(workspaceId, name) {
+      const w = t.workspaces.find((x) => x.id === workspaceId);
+      if (w) w.name = name;
+    },
+    async createInvitation(input) {
+      const inv: Invitation = { ...input, id: randomUUID(), acceptedAt: null, createdAt: now() };
+      t.invitations.push(inv);
+      return clone(inv);
+    },
+    async listInvitations(workspaceId) {
+      return clone(t.invitations.filter((i) => i.workspaceId === workspaceId && !i.acceptedAt && i.expiresAt > now()).sort((a, b) => +b.createdAt - +a.createdAt));
+    },
+    async getInvitationByTokenHash(tokenHash) {
+      const inv = t.invitations.find((i) => i.tokenHash === tokenHash);
+      return inv ? clone(inv) : null;
+    },
+    async acceptInvitation(id) {
+      const inv = t.invitations.find((i) => i.id === id);
+      if (!inv || inv.acceptedAt || inv.expiresAt < now()) return null;
+      inv.acceptedAt = now();
+      return clone(inv);
+    },
+    async deleteInvitation(id) {
+      t.invitations = t.invitations.filter((i) => i.id !== id);
     },
 
     async createProject({ workspaceId, name, sector, config, createdBy }) {
@@ -330,6 +383,156 @@ export function createMemoryRepository(): Repository {
     async closeReport(id) {
       const r = t.reports.find((x) => x.id === id);
       if (r) r.status = "closed";
+    },
+
+    // ---------------------------------------------------------------- boutique
+    async getStore(projectId) {
+      const st = t.stores.find((x) => x.projectId === projectId);
+      if (!st) return null;
+      const { orderSeq: _seq, ...store } = st;
+      return clone(store);
+    },
+    async upsertStore({ projectId, workspaceId, settings, secrets }) {
+      let st = t.stores.find((x) => x.projectId === projectId);
+      if (!st) {
+        st = { projectId, workspaceId, settings: {}, secrets: {}, orderSeq: 0, updatedAt: now() };
+        t.stores.push(st);
+      }
+      if (settings !== undefined) st.settings = clone(settings);
+      if (secrets !== undefined) st.secrets = clone(secrets);
+      st.updatedAt = now();
+      const { orderSeq: _seq, ...store } = st;
+      return clone(store);
+    },
+
+    async createProduct(input) {
+      if (t.products.some((p) => p.projectId === input.projectId && p.slug === input.slug)) throw new Error("PRODUCT_SLUG_TAKEN");
+      const position = Math.max(-1, ...t.products.filter((p) => p.projectId === input.projectId).map((p) => p.position)) + 1;
+      const p: Product = { ...clone(input), id: randomUUID(), position, createdAt: now(), updatedAt: now() };
+      t.products.push(p);
+      return clone(p);
+    },
+    async updateProduct(id, patch) {
+      const p = t.products.find((x) => x.id === id);
+      if (!p) return null;
+      if (patch.slug && t.products.some((x) => x.id !== id && x.projectId === p.projectId && x.slug === patch.slug)) throw new Error("PRODUCT_SLUG_TAKEN");
+      Object.assign(p, clone(patch), { updatedAt: now() });
+      return clone(p);
+    },
+    async getProduct(id) {
+      const p = t.products.find((x) => x.id === id);
+      return p ? clone(p) : null;
+    },
+    async getProductBySlug(projectId, slug) {
+      const p = t.products.find((x) => x.projectId === projectId && x.slug === slug);
+      return p ? clone(p) : null;
+    },
+    async listProducts(projectId, options = {}) {
+      return clone(
+        t.products
+          .filter((p) => p.projectId === projectId && (!options.activeOnly || p.status === "active"))
+          .sort((a, b) => a.position - b.position || +a.createdAt - +b.createdAt),
+      );
+    },
+    async deleteProduct(id) {
+      t.products = t.products.filter((p) => p.id !== id);
+    },
+    async adjustStock(productId, delta) {
+      const p = t.products.find((x) => x.id === productId);
+      if (p && p.stock !== null) p.stock = Math.max(0, p.stock + delta);
+    },
+
+    async createOrder(input, effects) {
+      // Vérifications d'abord, modifications ensuite : tout ou rien.
+      const totalsByProduct = new Map<string, number>();
+      for (const s of effects.stock) totalsByProduct.set(s.productId, (totalsByProduct.get(s.productId) ?? 0) + s.quantity);
+      for (const [productId, quantity] of totalsByProduct) {
+        const p = t.products.find((x) => x.id === productId && x.projectId === input.projectId);
+        if (!p || (p.stock !== null && p.stock < quantity)) throw new Error(`OUT_OF_STOCK:${productId}`);
+      }
+      const discount = effects.discountId ? t.discounts.find((d) => d.id === effects.discountId) : null;
+      if (effects.discountId && (!discount || (discount.maxUses !== null && discount.usedCount >= discount.maxUses))) throw new Error("DISCOUNT_EXHAUSTED");
+      for (const [productId, quantity] of totalsByProduct) {
+        const p = t.products.find((x) => x.id === productId)!;
+        if (p.stock !== null) p.stock -= quantity;
+      }
+      if (discount) discount.usedCount += 1;
+      let st = t.stores.find((x) => x.projectId === input.projectId);
+      if (!st) {
+        st = { projectId: input.projectId, workspaceId: input.workspaceId, settings: {}, secrets: {}, orderSeq: 0, updatedAt: now() };
+        t.stores.push(st);
+      }
+      st.orderSeq += 1;
+      const o: Order = { ...clone(input), id: randomUUID(), number: st.orderSeq, createdAt: now(), updatedAt: now() };
+      t.orders.push(o);
+      return clone(o);
+    },
+    async getOrder(id) {
+      const o = t.orders.find((x) => x.id === id);
+      return o ? clone(o) : null;
+    },
+    async listOrders(projectId, q) {
+      const needle = q.query?.trim().toLowerCase().replace(/^#/, "") ?? "";
+      const all = t.orders
+        .filter((o) => o.projectId === projectId)
+        .filter((o) => !q.status || o.status === q.status)
+        .filter((o) => !q.since || o.createdAt >= q.since)
+        .filter((o) => !q.until || o.createdAt < q.until)
+        .filter(
+          (o) =>
+            !needle ||
+            String(o.number) === needle ||
+            [o.customer.name, o.customer.phone, o.customer.city].some((v) => v.toLowerCase().includes(needle)),
+        )
+        .sort((a, b) => +b.createdAt - +a.createdAt);
+      return { orders: clone(all.slice(q.offset, q.offset + q.limit)), total: all.length };
+    },
+    async updateOrder(id, patch) {
+      const o = t.orders.find((x) => x.id === id);
+      if (!o) return null;
+      Object.assign(o, clone(patch), { updatedAt: now() });
+      return clone(o);
+    },
+
+    async createDiscount(input) {
+      if (t.discounts.some((d) => d.projectId === input.projectId && d.code === input.code)) throw new Error("DISCOUNT_CODE_TAKEN");
+      const d: DiscountCode = { ...clone(input), id: randomUUID(), usedCount: 0, createdAt: now() };
+      t.discounts.push(d);
+      return clone(d);
+    },
+    async updateDiscount(id, patch) {
+      const d = t.discounts.find((x) => x.id === id);
+      if (!d) return null;
+      if (patch.code && t.discounts.some((x) => x.id !== id && x.projectId === d.projectId && x.code === patch.code)) throw new Error("DISCOUNT_CODE_TAKEN");
+      Object.assign(d, clone(patch));
+      return clone(d);
+    },
+    async listDiscounts(projectId) {
+      return clone(t.discounts.filter((d) => d.projectId === projectId).sort((a, b) => +b.createdAt - +a.createdAt));
+    },
+    async getDiscountByCode(projectId, code) {
+      const d = t.discounts.find((x) => x.projectId === projectId && x.code === code.trim().toUpperCase());
+      return d ? clone(d) : null;
+    },
+    async deleteDiscount(id) {
+      t.discounts = t.discounts.filter((d) => d.id !== id);
+    },
+
+    async recordVisit(projectId, day, visitorHash) {
+      const v = t.visits.find((x) => x.projectId === projectId && x.day === day && x.visitorHash === visitorHash);
+      if (v) v.views += 1;
+      else t.visits.push({ projectId, day, visitorHash, views: 1 });
+    },
+    async visitStats(projectId, sinceDay) {
+      const days = new Map<string, { visitors: number; views: number }>();
+      for (const v of t.visits) {
+        if (v.projectId !== projectId || v.day < sinceDay) continue;
+        const d = days.get(v.day) ?? { visitors: 0, views: 0 };
+        d.visitors += 1;
+        d.views += v.views;
+        days.set(v.day, d);
+      }
+      return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, d]) => ({ day, ...d }));
     },
   };
 }

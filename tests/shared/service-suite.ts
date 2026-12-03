@@ -10,6 +10,9 @@ import { addDomain, publish, resolvePublishedSite, rollbackPublication, unpublis
 import { deleteProject, listVersions, restoreVersion, saveDraft, saveVersion } from "@/server/services/projects";
 import { receiveSubmission } from "@/server/services/forms";
 import { applyOps } from "@/editor/operations";
+import { createDiscount, createProduct, deleteProduct, getStoreForUser, listProductsForUser, publicCatalog, setMetaCapiToken, updateProduct, updateStoreSettings } from "@/server/services/store";
+import { checkDiscount, createManualOrder, exportOrdersCsv, placePublicOrder, recordVisit, salesDashboard, setOrderStatus } from "@/server/services/orders";
+import { acceptInvitation, changeMemberRole, inviteMember, removeMember, teamOverview } from "@/server/services/team";
 import { makeUser, useRepo } from "../helpers";
 
 const status = async (promise: Promise<unknown>): Promise<number> => {
@@ -247,6 +250,179 @@ export function serviceSuite(label: string, setup: () => Promise<Repository>) {
       const usage = await repo.aiUsageSince(new Date(Date.now() - 60_000));
       assert.equal(usage.calls, 2);
       assert.ok(Math.abs(usage.costUsd - 0.5) < 1e-6);
+    });
+  });
+
+  describe("boutique", () => {
+    const later: Promise<unknown>[] = [];
+    const defer = (task: () => Promise<unknown>) => void later.push(task());
+    const visitor = (ip = randomUUID()) => ({ ip, userAgent: "Mozilla/5.0 (Linux; Android 14) Mobile", defer });
+
+    async function shop() {
+      const { user, project } = await generated("Boutique de sacs à main et bijoux à Abidjan");
+      const sac = await createProduct(user, project.id, { name: "Sac cabas cuir", price: 15000, compareAtPrice: 20000, stock: 5, offers: [{ quantity: 2, price: 27000, label: "2 sacs" }], options: [{ name: "Couleur", values: ["Noir", "Camel"] }] });
+      const bague = await createProduct(user, project.id, { name: "Bague dorée", price: 5000 });
+      return { user, project, sac, bague };
+    }
+
+    const order = (productId: string, quantity = 1, extra: Record<string, unknown> = {}) => ({
+      items: [{ productId, quantity, options: { Couleur: "Noir" } }],
+      fields: { name: "Awa Koné", phone: "07 08 09 10 11", city: "Cocody", address: "Riviera 2" },
+      ...extra,
+    });
+
+    it("gère les produits avec les droits du site", async () => {
+      const { user, project, sac } = await shop();
+      const intruder = await makeUser(repo);
+      assert.equal(await status(createProduct(intruder, project.id, { name: "Pirate", price: 1 })), 404);
+      assert.equal(await status(updateProduct(intruder, project.id, sac.id, { name: "Pirate", price: 1 })), 404);
+      const twin = await createProduct(user, project.id, { name: "Sac cabas cuir", price: 1000 });
+      assert.equal(twin.slug, "sac-cabas-cuir-2");
+      assert.equal(await status(createProduct(user, project.id, { name: "Prix barré faux", price: 1000, compareAtPrice: 900 })), 400);
+      assert.equal(await status(createProduct(user, project.id, { name: "Image piégée", price: 1, images: ["javascript:alert(1)"] })), 400);
+      await updateProduct(user, project.id, twin.id, { name: "Brouillon", price: 1000, status: "draft" });
+      const catalog = await publicCatalog(project.id);
+      assert.deepEqual(catalog.products.map((p) => p.name), ["Sac cabas cuir", "Bague dorée"]);
+      assert.ok(!("stock" in catalog.products[0]));
+      await deleteProduct(user, project.id, twin.id);
+      assert.equal((await listProductsForUser(user, project.id)).length, 2);
+    });
+
+    it("refuse les commandes tant que le site n'est pas publié", async () => {
+      const { project, sac } = await shop();
+      assert.equal(await status(placePublicOrder(project.id, order(sac.id), visitor())), 404);
+    });
+
+    it("calcule le total côté serveur : offre, réduction, livraison, stock, numérotation", async () => {
+      const { user, project, sac, bague } = await shop();
+      await publish(user, project.id, "isa-test", "1.1.1.1");
+      const { settings } = await getStoreForUser(user, project.id);
+      await updateStoreSettings(user, project.id, { ...settings, shipping: { ...settings.shipping, mode: "flat", flatFee: 2000 } });
+      await createDiscount(user, project.id, { code: "bienvenue", type: "percent", value: 10, maxUses: 1 });
+
+      const first = await placePublicOrder(project.id, order(sac.id, 2, { discountCode: "BIENVENUE", total: 1 }), visitor());
+      // 2 sacs = offre à 27 000 ; −10 % = −2 700 ; + 2 000 de livraison.
+      assert.equal(first.number, 1);
+      assert.equal(first.total, 27000 - 2700 + 2000);
+      const second = await placePublicOrder(project.id, { ...order(bague.id), items: [{ productId: bague.id, quantity: 3, options: {} }] }, visitor());
+      assert.equal(second.number, 2);
+      assert.equal(second.total, 15000 + 2000);
+      assert.equal(await status(placePublicOrder(project.id, order(sac.id, 1, { discountCode: "BIENVENUE" }), visitor())), 400);
+      assert.equal(await status(placePublicOrder(project.id, order(sac.id, 4), visitor())), 409);
+      assert.equal(await status(placePublicOrder(project.id, { ...order(sac.id), items: [{ productId: sac.id, quantity: 1, options: { Couleur: "Rose" } }] }, visitor())), 400);
+      assert.equal(await status(placePublicOrder(project.id, { ...order(sac.id), fields: { name: "Robot" } }, visitor())), 400);
+      assert.equal(await status(placePublicOrder(project.id, { ...order(sac.id), website: "spam" }, visitor())), 400);
+      assert.equal((await repo.getProduct(sac.id))!.stock, 3);
+      assert.deepEqual(await checkDiscount(project.id, { code: "bienvenue", subtotal: 10000 }, "9.9.9.9"), { amount: 0, problem: "Ce code promo a atteint sa limite d'utilisation." });
+      await Promise.allSettled(later);
+    });
+
+    it("applique les zones de livraison et la livraison offerte", async () => {
+      const { user, project, bague } = await shop();
+      await publish(user, project.id, "zones-test", "1.1.1.1");
+      const { settings } = await getStoreForUser(user, project.id);
+      await updateStoreSettings(user, project.id, { ...settings, shipping: { mode: "zones", flatFee: 0, zones: [{ name: "Cocody", fee: 1000 }, { name: "Yopougon", fee: 1500 }], freeAbove: 20000, note: "" } });
+      const near = await placePublicOrder(project.id, { ...order(bague.id), items: [{ productId: bague.id, quantity: 1, options: {} }] }, visitor());
+      assert.equal(near.total, 6000);
+      const free = await placePublicOrder(project.id, { ...order(bague.id), items: [{ productId: bague.id, quantity: 4, options: {} }] }, visitor());
+      assert.equal(free.total, 20000);
+      assert.equal(await status(placePublicOrder(project.id, { ...order(bague.id), items: [{ productId: bague.id, quantity: 1, options: {} }], fields: { name: "A", phone: "0102030405", city: "Paris" } }, visitor())), 400);
+    });
+
+    it("rend le stock à l'annulation et le reprend à la réactivation", async () => {
+      const { user, project, sac } = await shop();
+      await publish(user, project.id, "stock-test", "1.1.1.1");
+      await placePublicOrder(project.id, order(sac.id, 2), visitor());
+      const { orders } = await repo.listOrders(project.id, { limit: 10, offset: 0 });
+      assert.equal((await repo.getProduct(sac.id))!.stock, 3);
+      await setOrderStatus(user, project.id, orders[0].id, "cancelled", defer);
+      assert.equal((await repo.getProduct(sac.id))!.stock, 5);
+      const back = await setOrderStatus(user, project.id, orders[0].id, "confirmed", defer);
+      assert.equal((await repo.getProduct(sac.id))!.stock, 3);
+      assert.deepEqual(back.history.map((h) => h.status), ["pending", "cancelled", "confirmed"]);
+      const viewer = await makeUser(repo);
+      assert.equal(await status(setOrderStatus(viewer, project.id, orders[0].id, "delivered", defer)), 404);
+      const delivered = await setOrderStatus(user, project.id, orders[0].id, "delivered", defer);
+      assert.equal(delivered.paid, true);
+      await Promise.allSettled(later);
+    });
+
+    it("saisit une commande à la main et exporte un CSV sans formule exécutable", async () => {
+      const { user, project, bague } = await shop();
+      const manual = await createManualOrder(user, project.id, { items: [{ productId: bague.id, quantity: 2 }], customer: { name: "=HYPERLINK(\"x\")", phone: "+225 0700000000" }, shipping: 0 });
+      assert.equal(manual.source, "manual");
+      assert.equal(manual.status, "confirmed");
+      assert.equal(manual.total, 10000);
+      const { csv } = await exportOrdersCsv(user, project.id, {});
+      assert.ok(csv.includes("'=HYPERLINK"));
+      assert.ok(!/;=HYPERLINK/.test(csv));
+    });
+
+    it("compte les visites sans robots et calcule le tableau de bord", async () => {
+      const { user, project, bague } = await shop();
+      await publish(user, project.id, "stats-test", "1.1.1.1");
+      await recordVisit(project.id, { ip: "5.5.5.5", userAgent: "Mozilla/5.0" });
+      await recordVisit(project.id, { ip: "5.5.5.5", userAgent: "Mozilla/5.0" });
+      await recordVisit(project.id, { ip: "6.6.6.6", userAgent: "Mozilla/5.0" });
+      await recordVisit(project.id, { ip: "7.7.7.7", userAgent: "Googlebot/2.1" });
+      await placePublicOrder(project.id, { ...order(bague.id), items: [{ productId: bague.id, quantity: 1, options: {} }] }, visitor());
+      const board = await salesDashboard(user, project.id, 7);
+      assert.equal(board.visitors, 2);
+      assert.equal(board.views, 3);
+      assert.equal(board.orders, 1);
+      assert.equal(board.conversionRate, 0.5);
+      assert.equal(board.byDay.length, 7);
+      assert.equal(board.topProducts[0].name, "Bague dorée");
+    });
+
+    it("numérote sans doublon et ne vend jamais plus que le stock, même en parallèle", async () => {
+      const { user, project, sac } = await shop();
+      await publish(user, project.id, "parallele-test", "1.1.1.1");
+      const results = await Promise.allSettled(Array.from({ length: 7 }, () => placePublicOrder(project.id, order(sac.id), visitor())));
+      const ok = results.filter((r) => r.status === "fulfilled").map((r) => (r as PromiseFulfilledResult<{ number: number }>).value.number);
+      assert.equal(ok.length, 5);
+      assert.deepEqual([...ok].sort((a, b) => a - b), [1, 2, 3, 4, 5]);
+      assert.equal((await repo.getProduct(sac.id))!.stock, 0);
+      assert.equal((await publicCatalog(project.id)).products.find((p) => p.id === sac.id)!.available, false);
+    });
+
+    it("garde le jeton Meta côté serveur", async () => {
+      const { user, project } = await shop();
+      await setMetaCapiToken(user, project.id, "EAAB" + "x".repeat(40));
+      const view = await getStoreForUser(user, project.id);
+      assert.equal(view.hasMetaCapiToken, true);
+      assert.ok(!JSON.stringify(view).includes("EAAB"));
+      const stored = await repo.getStore(project.id);
+      assert.ok(stored!.secrets.metaCapiToken.length > 0);
+    });
+  });
+
+  describe("équipe", () => {
+    it("invite, accepte avec la bonne adresse et applique les rôles", async () => {
+      const owner = await makeUser(repo);
+      await repo.upsertSubscription({ workspaceId: owner.workspaceId, planId: "pro", status: "active", provider: "manual", providerRef: null, currentPeriodEnd: null });
+      const { project } = await generateSite(owner, owner.workspaceId, { prompt: "Boutique de chaussures à Dakar" }, () => {});
+      const guest = await makeUser(repo);
+      const stranger = await makeUser(repo);
+      const { link } = await inviteMember(owner, owner.workspaceId, { email: guest.email, role: "viewer" });
+      const token = new URL(link).searchParams.get("jeton")!;
+      assert.equal(await status(acceptInvitation(stranger, token)), 403);
+      await acceptInvitation(guest, token);
+      assert.equal(await status(acceptInvitation(guest, token)), 410);
+      assert.equal(await status(createProduct(guest, project.id, { name: "Lecture seule", price: 1 })), 403);
+      await changeMemberRole(owner, owner.workspaceId, guest.id, "editor");
+      assert.ok(await createProduct(guest, project.id, { name: "Autorisé", price: 1 }));
+      assert.equal(await status(inviteMember(guest, owner.workspaceId, { email: "x@exemple.test", role: "editor" })), 403);
+      const team = await teamOverview(owner, owner.workspaceId);
+      assert.equal(team.members.length, 2);
+      await removeMember(owner, owner.workspaceId, guest.id);
+      assert.equal(await status(createProduct(guest, project.id, { name: "Retiré", price: 1 })), 404);
+    });
+
+    it("respecte la limite de membres de l'offre", async () => {
+      const owner = await makeUser(repo);
+      await inviteMember(owner, owner.workspaceId, { email: "un@exemple.test", role: "editor" });
+      assert.equal(await status(inviteMember(owner, owner.workspaceId, { email: "deux@exemple.test", role: "editor" })), 402);
     });
   });
 }

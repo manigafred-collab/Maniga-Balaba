@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { HttpError } from "@/lib/http";
 import { getRepo } from "@/server/db";
@@ -41,12 +42,20 @@ export async function requireProject(projectId: string, userId: string, min: Mem
   return { project, membership };
 }
 
-/** Espace de travail principal de l'utilisateur (le premier dont il est membre). */
+export const WORKSPACE_COOKIE = "batik_ws";
+
+/** Espace de travail courant : celui choisi par l'utilisateur (cookie), sinon le premier dont il est membre. */
 export async function primaryWorkspace(userId: string) {
   const repo = await getRepo();
   const workspaces = await repo.listWorkspacesForUser(userId);
   if (!workspaces.length) throw new HttpError(404, "Aucun espace de travail.");
-  return workspaces[0];
+  let preferred: string | undefined;
+  try {
+    preferred = (await cookies()).get(WORKSPACE_COOKIE)?.value;
+  } catch {
+    // Hors requête (tests, tâches) : pas de préférence.
+  }
+  return workspaces.find((w) => w.id === preferred) ?? workspaces[0];
 }
 
 export function isAdmin(user: User): boolean {

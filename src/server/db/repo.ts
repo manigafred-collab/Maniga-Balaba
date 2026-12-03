@@ -5,22 +5,42 @@ import type {
   AuditEntry,
   AuthToken,
   CreditEntry,
+  DiscountCode,
   Domain,
   FormSubmission,
   GenerationJob,
+  Invitation,
   Membership,
+  MemberInfo,
+  Order,
+  OrderStatus,
   Payment,
   PlatformRole,
+  Product,
   Project,
   ProjectVersion,
   Publication,
   Report,
   Session,
+  Store,
   Subscription,
   User,
   VersionSource,
+  VisitDay,
   Workspace,
 } from "./types";
+
+export type NewOrder = Omit<Order, "id" | "number" | "createdAt" | "updatedAt">;
+
+export interface OrderQuery {
+  status?: OrderStatus;
+  /** Recherche : numéro, nom, téléphone, ville. */
+  query?: string;
+  since?: Date;
+  until?: Date;
+  limit: number;
+  offset: number;
+}
 
 /**
  * Accès aux données. Deux implémentations partagent ce contrat :
@@ -51,6 +71,18 @@ export interface Repository {
   createWorkspaceWithOwner(name: string, ownerId: string): Promise<Workspace>;
   listWorkspacesForUser(userId: string): Promise<(Workspace & { role: Membership["role"] })[]>;
   getMembership(workspaceId: string, userId: string): Promise<Membership | null>;
+  listMembers(workspaceId: string): Promise<MemberInfo[]>;
+  /** Ajoute ou met à jour le rôle d'un membre. */
+  setMember(workspaceId: string, userId: string, role: Membership["role"]): Promise<void>;
+  removeMember(workspaceId: string, userId: string): Promise<void>;
+  renameWorkspace(workspaceId: string, name: string): Promise<void>;
+
+  createInvitation(input: Omit<Invitation, "id" | "createdAt" | "acceptedAt">): Promise<Invitation>;
+  listInvitations(workspaceId: string): Promise<Invitation[]>;
+  getInvitationByTokenHash(tokenHash: string): Promise<Invitation | null>;
+  /** Marque l'invitation acceptée si elle est encore valable ; null sinon. */
+  acceptInvitation(id: string): Promise<Invitation | null>;
+  deleteInvitation(id: string): Promise<void>;
 
   // Projets et versions
   createProject(input: { workspaceId: string; name: string; sector: string; config: SiteConfig; createdBy: string }): Promise<Project>;
@@ -112,6 +144,39 @@ export interface Repository {
   createReport(input: Omit<Report, "id" | "createdAt" | "status">): Promise<void>;
   listReports(status?: Report["status"]): Promise<Report[]>;
   closeReport(id: string): Promise<void>;
+
+  // Boutique
+  getStore(projectId: string): Promise<Store | null>;
+  upsertStore(input: { projectId: string; workspaceId: string; settings?: unknown; secrets?: Record<string, string> }): Promise<Store>;
+
+  createProduct(input: Omit<Product, "id" | "position" | "createdAt" | "updatedAt">): Promise<Product>;
+  /** Lance PRODUCT_SLUG_TAKEN si l'adresse est déjà utilisée dans ce site. */
+  updateProduct(id: string, patch: Partial<Omit<Product, "id" | "projectId" | "workspaceId" | "createdAt" | "updatedAt">>): Promise<Product | null>;
+  getProduct(id: string): Promise<Product | null>;
+  getProductBySlug(projectId: string, slug: string): Promise<Product | null>;
+  listProducts(projectId: string, options?: { activeOnly?: boolean }): Promise<Product[]>;
+  deleteProduct(id: string): Promise<void>;
+  /** Ajoute (delta > 0) ou retire du stock ; ignoré si le stock n'est pas suivi. */
+  adjustStock(productId: string, delta: number): Promise<void>;
+
+  /**
+   * Enregistre une commande en une seule opération : numéro suivant du site,
+   * décrément du stock (OUT_OF_STOCK si insuffisant) et utilisation du code promo
+   * (DISCOUNT_EXHAUSTED si sa limite est atteinte entre-temps).
+   */
+  createOrder(input: NewOrder, effects: { stock: { productId: string; quantity: number }[]; discountId: string | null }): Promise<Order>;
+  getOrder(id: string): Promise<Order | null>;
+  listOrders(projectId: string, query: OrderQuery): Promise<{ orders: Order[]; total: number }>;
+  updateOrder(id: string, patch: Partial<Pick<Order, "status" | "paid" | "customer" | "history">>): Promise<Order | null>;
+
+  createDiscount(input: Omit<DiscountCode, "id" | "usedCount" | "createdAt">): Promise<DiscountCode>;
+  updateDiscount(id: string, patch: Partial<Omit<DiscountCode, "id" | "projectId" | "usedCount" | "createdAt">>): Promise<DiscountCode | null>;
+  listDiscounts(projectId: string): Promise<DiscountCode[]>;
+  getDiscountByCode(projectId: string, code: string): Promise<DiscountCode | null>;
+  deleteDiscount(id: string): Promise<void>;
+
+  recordVisit(projectId: string, day: string, visitorHash: string): Promise<void>;
+  visitStats(projectId: string, sinceDay: string): Promise<VisitDay[]>;
 }
 
 export type { PlatformRole };
