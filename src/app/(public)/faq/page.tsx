@@ -9,7 +9,7 @@ const FAQ: [string, string][] = [
   ["L'IA invente-t-elle des informations ?", "Elle est configurée pour ne jamais inventer d'avis clients, de chiffres, de récompenses ni de prix. Ce qu'elle ignore reste entre [crochets] pour que vous le complétiez avant de publier."],
   ["Puis-je revenir en arrière ?", "Oui : annuler et rétablir pendant l'édition, versions enregistrées, restauration d'une version, et retour à une version publiée précédente. Restaurer ne supprime rien."],
   ["Puis-je utiliser mon propre nom de domaine ?", "Oui, à partir de l'offre Starter. Vous ajoutez un enregistrement DNS chez votre registraire ; la plateforme le vérifie."],
-  ["Mon site peut-il vendre en ligne ?", "Le modèle « Boutique » présente vos produits et reçoit les demandes de commande. Le paiement en ligne sur votre site n'est pas encore disponible."],
+  ["Mon site peut-il vendre en ligne ?", "Oui : chaque site peut avoir une boutique. Vos clients commandent sur le site et paient à la livraison ; vous suivez les commandes, les confirmations et les livraisons depuis votre espace. Le paiement en ligne (Mobile Money, carte) n'est pas encore disponible sur les boutiques."],
   ["Où sont stockées mes données ?", `Chez l'hébergeur choisi par l'exploitant de ${PLATFORM.name}. Les données de chaque client sont isolées et les mots de passe ne sont jamais stockés en clair.`],
 ];
 

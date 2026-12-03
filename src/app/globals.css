@@ -18,6 +18,15 @@
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-inter), system-ui, sans-serif;
+  --font-grotesk: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+  /* Page d'accueil : bleu nuit, violet IA, cyan lumineux, blanc glacé. */
+  --color-night: #0b1020;
+  --color-night-2: #111833;
+  --color-aurora: #7c3aed;
+  --color-aurora-soft: #a78bfa;
+  --color-glow: #22d3ee;
+  --color-frost: #f8fafc;
+  --color-mist: #94a3b8;
 }
 
 html {
@@ -101,4 +110,100 @@ body {
 /* Titres de la plateforme : Inter gras, espacement resserré (style Adafrik). */
 .font-display {
   letter-spacing: -0.03em;
+}
+
+/* ------------------------------------------------------------------ accueil */
+
+.landing {
+  background: var(--color-night);
+  color: var(--color-frost);
+}
+.landing ::selection {
+  background: color-mix(in srgb, var(--color-aurora) 55%, transparent);
+  color: white;
+}
+.landing :focus-visible {
+  outline: 2px solid var(--color-glow);
+  outline-offset: 3px;
+}
+.text-gradient {
+  background: linear-gradient(100deg, #c4b5fd 0%, #a78bfa 30%, #22d3ee 75%, #67e8f9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.glass {
+  background: color-mix(in srgb, white 6%, transparent);
+  border: 1px solid color-mix(in srgb, white 12%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.mesh {
+  position: absolute;
+  inset: -20%;
+  filter: blur(70px);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.mesh span {
+  position: absolute;
+  border-radius: 9999px;
+  animation: mesh-drift 18s ease-in-out infinite alternate;
+}
+@keyframes mesh-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6%, -4%, 0) scale(1.08); }
+  100% { transform: translate3d(-5%, 5%, 0) scale(0.96); }
+}
+.grid-fade {
+  background-image: linear-gradient(color-mix(in srgb, white 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, white 5%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 70%);
+}
+.word-in {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.6em);
+  filter: blur(6px);
+  animation: word-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes word-in {
+  to { opacity: 1; transform: none; filter: none; }
+}
+.float-slow { animation: float 7s ease-in-out infinite; }
+.float-slower { animation: float 9s ease-in-out infinite reverse; }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reveal[data-visible="true"] {
+  opacity: 1;
+  transform: none;
+}
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--color-glow);
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% { opacity: 0; }
+}
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesh span, .float-slow, .float-slower, .caret::after { animation: none; }
+  .word-in { animation: none; opacity: 1; transform: none; filter: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
 }
