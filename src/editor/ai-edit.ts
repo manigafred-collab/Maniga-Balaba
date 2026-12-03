@@ -21,7 +21,7 @@ setText{pageId,sectionId,path,value} · setPalette{colors:{primary,onPrimary,bac
 setFonts{heading,body parmi inter,manrope,dm-sans,space-grotesk,outfit,sora,poppins,montserrat,playfair,fraunces,cormorant,lora,libre-baskerville,archivo} ·
 setTheme{radius:none|sm|md|lg, density:compact|normal|airy, animation:none|subtle|premium, style:minimal|editorial|bold} ·
 setSectionProps{pageId,sectionId,tone:default|muted|primary|dark,hidden} · moveSection{pageId,sectionId,direction:up|down} ·
-addSection{pageId,sectionType:hero|features|services|about|gallery|testimonials|pricing|faq|contact|cta|team|menu|listings|stats|text,afterSectionId} ·
+addSection{pageId,sectionType:hero|features|services|about|gallery|testimonials|pricing|faq|contact|cta|team|menu|listings|stats|text|products,afterSectionId} ·
 removeSection{pageId,sectionId,destructive:true} · duplicateSection{pageId,sectionId} ·
 addPage{title,template:blank|contact|about|services|gallery|faq|pricing} · removePage{pageId,destructive:true} · renamePage{pageId,title} ·
 setSeo{pageId?,title,description} · setContact{email,phone,whatsapp,address,hours}.

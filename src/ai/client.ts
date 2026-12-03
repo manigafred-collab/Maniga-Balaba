@@ -1,5 +1,5 @@
 import { anthropicProvider, openaiProvider } from "./providers";
-import type { AICallRecord, AIProvider, AIRequest, AIResult, AITask, ProviderId } from "./types";
+import type { AICallRecord, AIContent, AIProvider, AIRequest, AIResult, AITask, ProviderId } from "./types";
 
 // Client IA unique : routage par tâche, validation du JSON par schéma,
 // une tentative de réparation, secours déterministe, mesure du coût et de la latence.
@@ -74,7 +74,10 @@ export function createAIClient(config: AIClientConfig, provider?: AIProvider): A
         return { data: request.fallback(), record };
       }
 
-      const messages: { role: "user" | "assistant"; content: string }[] = [{ role: "user", content: request.user }];
+      const first: AIContent = request.images?.length
+        ? [...request.images.map((image) => ({ type: "image" as const, image })), { type: "text" as const, text: request.user }]
+        : request.user;
+      const messages: { role: "user" | "assistant"; content: AIContent }[] = [{ role: "user", content: first }];
       const signal = AbortSignal.timeout(request.timeoutMs);
       let lastError = "";
 
@@ -137,7 +140,7 @@ export function aiClientFromEnv(env: NodeJS.ProcessEnv = process.env): AIClient 
     const fast = env.AI_MODEL_FAST || "claude-haiku-5-5";
     const standard = env.AI_MODEL_STANDARD || "claude-sonnet-5-5";
     return createAIClient(
-      { provider: "anthropic", models: { analyze: fast, copy: standard, edit: standard }, pricing },
+      { provider: "anthropic", models: { analyze: fast, copy: standard, edit: standard, product: standard }, pricing },
       anthropicProvider(env.ANTHROPIC_API_KEY),
     );
   }
@@ -145,7 +148,7 @@ export function aiClientFromEnv(env: NodeJS.ProcessEnv = process.env): AIClient 
     return createAIClient(
       {
         provider: "openai",
-        models: { analyze: env.AI_MODEL_FAST, copy: env.AI_MODEL_STANDARD, edit: env.AI_MODEL_STANDARD },
+        models: { analyze: env.AI_MODEL_FAST, copy: env.AI_MODEL_STANDARD, edit: env.AI_MODEL_STANDARD, product: env.AI_MODEL_STANDARD },
         pricing,
       },
       openaiProvider(env.OPENAI_API_KEY, env.OPENAI_BASE_URL || undefined),
@@ -153,7 +156,7 @@ export function aiClientFromEnv(env: NodeJS.ProcessEnv = process.env): AIClient 
   }
   return createAIClient({
     provider: "mock",
-    models: { analyze: "simulation", copy: "simulation", edit: "simulation" },
+    models: { analyze: "simulation", copy: "simulation", edit: "simulation", product: "simulation" },
     pricing,
     mockLatencyMs,
   });

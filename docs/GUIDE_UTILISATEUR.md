@@ -46,7 +46,22 @@ Onglet *Publier* : choisissez l'adresse (`votre-adresse.<domaine de la plateform
 
 Les messages envoyés par le formulaire de contact de votre site arrivent dans *Messages reçus* et par e-mail.
 
-## 5. Offres et crédits
+## 5. Vendre : la boutique
+
+Chaque site a sa boutique : menu **Boutiques**, puis le site.
+
+- **Produits** : « Ajouter un produit » (nom, photos, prix, prix barré éventuel, stock, variantes comme la couleur ou la taille, offres par quantité). « Créer avec l'IA » rédige la fiche à partir d'une photo ou du lien d'une page fournisseur : relisez-la, complétez les passages entre crochets et fixez votre prix. Chaque produit a sa page : `…/produit/<adresse>`.
+- **Afficher les produits sur le site** : dans l'atelier, ajoutez une section « Produits de la boutique » (le modèle « Boutique e-commerce » l'inclut déjà). Une catégorie peut limiter les produits affichés.
+- **Commandes** : le visiteur remplit le formulaire de la page produit ; il paie à la livraison. Vous recevez un e-mail. Dans « Commandes », appelez ou écrivez au client sur WhatsApp (message prérempli), puis faites avancer la commande : confirmée, expédiée, livrée. Une commande annulée ou retournée remet ses articles en stock. « Saisir une commande » enregistre une vente reçue par téléphone. « Exporter (CSV) » ouvre la liste dans Excel.
+- **Marketing** : codes promo (pourcentage ou montant, minimum d'achat, nombre d'utilisations, dates), compte à rebours jusqu'à une vraie date de fin d'offre.
+- **Réglages** : pays, monnaie et fuseau ; livraison (offerte, prix unique ou par zone, livraison offerte à partir d'un montant) ; champs du formulaire de commande ; pixels Meta et TikTok et jeton de l'API Conversions ; Google Sheets ; adresse des notifications.
+- **Tableau de bord** : visiteurs, commandes, taux de conversion, montant encaissé (commandes livrées), taux de confirmation et de livraison, meilleures ventes, sur 7, 30 ou 90 jours.
+
+## 6. Équipe
+
+Menu **Équipe** : invitez une personne par son adresse e-mail. Le lien d'invitation est envoyé par e-mail et affiché une fois pour que vous puissiez le transmettre vous-même (WhatsApp). La personne doit créer son compte avec cette adresse. Éditeur : modifie les sites, les produits, traite les commandes. Lecteur : consulte. Si vous faites partie de plusieurs espaces, choisissez l'espace en haut du menu.
+
+## 7. Offres et crédits
 
 *Consommation* : solde, dépenses du mois, historique des mouvements. *Abonnement* : offre actuelle, changement d'offre par carte (si le paiement est activé sur la plateforme), historique des paiements. Le solde est complété chaque mois jusqu'au niveau de votre offre.
 
@@ -60,6 +75,6 @@ Les messages envoyés par le formulaire de contact de votre site arrivent dans *
 
 Les prix sont fixés par l'exploitant de la plateforme et affichés sur la page *Tarifs*.
 
-## 6. Compte et données
+## 8. Compte et données
 
 *Paramètres* : changer de mot de passe (les autres sessions sont fermées), déconnecter les autres appareils. Pour supprimer un site : *Mes sites → Supprimer*, en saisissant son nom (il est d'abord dépublié). Un contenu illicite sur un site publié peut être signalé depuis la page *Signaler*.

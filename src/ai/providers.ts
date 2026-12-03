@@ -1,4 +1,18 @@
-import type { AIProvider } from "./types";
+import type { AIContent, AIProvider } from "./types";
+
+function anthropicContent(content: AIContent) {
+  if (typeof content === "string") return content;
+  return content.map((block) =>
+    block.type === "text" ? block : { type: "image", source: { type: "base64", media_type: block.image.mediaType, data: block.image.base64 } },
+  );
+}
+
+function openaiContent(content: AIContent) {
+  if (typeof content === "string") return content;
+  return content.map((block) =>
+    block.type === "text" ? block : { type: "image_url", image_url: { url: `data:${block.image.mediaType};base64,${block.image.base64}` } },
+  );
+}
 
 // Fournisseurs appelés en HTTP, sans SDK : peu de dépendances, et la clé ne quitte
 // jamais le serveur. Les modèles se règlent par variables d'environnement.
@@ -14,7 +28,7 @@ export function anthropicProvider(apiKey: string): AIProvider {
           "x-api-key": apiKey,
           "anthropic-version": "2023-06-01",
         },
-        body: JSON.stringify({ model, system, messages, max_tokens: maxTokens }),
+        body: JSON.stringify({ model, system, messages: messages.map((m) => ({ role: m.role, content: anthropicContent(m.content) })), max_tokens: maxTokens }),
         signal,
       });
       if (!response.ok) throw new Error(`Anthropic HTTP ${response.status}`);
@@ -40,7 +54,7 @@ export function openaiProvider(apiKey: string, baseUrl = "https://api.openai.com
         headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
         body: JSON.stringify({
           model,
-          messages: [{ role: "system", content: system }, ...messages],
+          messages: [{ role: "system", content: system }, ...messages.map((m) => ({ role: m.role, content: openaiContent(m.content) }))],
           max_completion_tokens: maxTokens,
           ...(json ? { response_format: { type: "json_object" } } : {}),
         }),

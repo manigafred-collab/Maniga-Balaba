@@ -26,11 +26,13 @@ src/
     claims.ts    garde-fou contre chiffres, distinctions et garanties inventés
     advanced/    moteur avancé : interface seulement (non implémenté)
   editor/        opérations d'édition validées, historique, compréhension locale, édition par IA
-  renderer/      rendu des sites : uniquement des composants autorisés
+  renderer/      rendu des sites : uniquement des composants autorisés (dont la page produit)
+  commerce/      boutique : monnaies (montants entiers), réglages, calcul des prix, catalogue public
   server/
     db/          contrat du dépôt + implémentations PostgreSQL et mémoire
     auth/        mots de passe, sessions, e-mails, contrôles d'accès
-    services/    logique métier : comptes, projets, génération, publication, facturation…
+    services/    logique métier : comptes, projets, génération, publication, facturation, boutique, commandes, équipe…
+    integrations/ Meta (API Conversions), Google Sheets, lecture sûre d'une page externe
   app/           pages et API (Next.js)
   components/    interface : site vitrine, espace client, atelier, administration
 db/migrations/   schéma SQL
@@ -71,13 +73,15 @@ En cas de réponse invalide de l'IA : une nouvelle tentative de réparation, pui
 - **Limites** : débit par IP et par compte (connexion, inscription, génération, assistant, formulaires), crédits par espace, plafond IA journalier global (`AI_DAILY_BUDGET_USD`, `AI_DAILY_CALL_LIMIT`).
 - **Injection de consignes** : le texte client est transmis à l'IA comme donnée encadrée (balises neutralisées) ; la sortie est du JSON validé par schéma, jamais du code ; l'IA ne peut modifier que des champs texte autorisés.
 - **Fichiers** : type vérifié par le contenu (PNG, JPEG, WebP, GIF), SVG refusé, 5 Mo maximum, quota de stockage par offre.
-- **En-têtes** : CSP (aucun script externe, aucun objet), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS en production.
+- **Boutiques** : montants recalculés par le serveur à partir des fiches (le prix envoyé par le navigateur est ignoré), commande, stock et code promo enregistrés dans une seule transaction, numéros de commande sans doublon (testé en parallèle sur PostgreSQL), pot de miel et limites de débit sur le formulaire public, export CSV protégé contre l'exécution de formules, jeton Meta chiffré (AES-256-GCM, `DATA_ENCRYPTION_KEY`) et jamais renvoyé au navigateur, données envoyées à Meta hachées (SHA-256), lien fournisseur lu sans accès au réseau interne (adresses privées refusées à chaque redirection, taille et durée bornées), visites comptées sans cookie ni adresse IP conservée.
+- **Base Supabase** : sécurité au niveau des lignes activée sur toutes les tables, sans règle : l'API de données publique de Supabase n'en lit aucune ; l'application, propriétaire des tables, n'est pas concernée.
+- **En-têtes** : CSP (scripts externes limités aux pixels Meta et TikTok et à Cloudflare Turnstile, aucun objet), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS en production.
 - **Secrets** : uniquement côté serveur ; seules les variables `NEXT_PUBLIC_*` (non secrètes) atteignent le navigateur.
 - **Limite connue** : le limiteur de débit est en mémoire, donc propre à chaque instance du serveur. Avec plusieurs instances, prévoir un stockage partagé (Redis) — non implémenté.
 
 ## Données
 
-Schéma : `db/migrations/0001_init.sql`. Points clés : suppressions logiques des projets, versions immuables numérotées par projet (verrou de ligne), registre des crédits à référence unique (idempotent), paiements à référence unique, journal d'audit.
+Schéma : `db/migrations/0001_init.sql`, puis `0002_boutique.sql` (boutiques, produits, commandes, codes promo, visites, invitations). Points clés : suppressions logiques des projets, versions immuables numérotées par projet (verrou de ligne), registre des crédits à référence unique (idempotent), paiements à référence unique, journal d'audit.
 
 Le dépôt en mémoire (`server/db/memory.ts`) respecte le même contrat ; il sert au développement et aux tests unitaires. **Il perd tout au redémarrage.**
 

@@ -69,6 +69,40 @@ export async function login(input: { email: string; password: string; ip: string
   return (await repo.getUserById(user.id)) ?? user;
 }
 
+/**
+ * Connexion avec Google : l'adresse est confirmée par Google. Crée le compte au
+ * besoin. Un compte existant jamais confirmé (peut-être créé par quelqu'un
+ * d'autre avec cette adresse) perd son mot de passe et ses sessions.
+ */
+export async function signInWithGoogle(input: { email: string; name: string; ip: string }): Promise<User> {
+  enforceRateLimit(`google:${input.ip}`, 30, 15 * 60_000);
+  const email = input.email.trim().toLowerCase();
+  if (!EMAIL.test(email) || email.length > 120) throw new HttpError(400, "Adresse e-mail invalide.");
+  const repo = await getRepo();
+  let user = await repo.getUserByEmail(email);
+  if (user?.disabled) throw new HttpError(403, "Ce compte est désactivé.");
+  if (!user) {
+    const name = input.name.trim().slice(0, 80) || email.split("@")[0];
+    try {
+      user = await repo.createUser({ email, name, passwordHash: await hashPassword(newToken()) });
+      const workspace = await repo.createWorkspaceWithOwner(`Espace de ${name}`, user.id);
+      await ensureMonthlyGrant(workspace.id);
+      await audit({ action: "account.signup_google", targetType: "user", targetId: user.id, userId: user.id, workspaceId: workspace.id, ip: input.ip });
+    } catch (error) {
+      if (!(error instanceof Error && error.message === "EMAIL_TAKEN")) throw error;
+      user = await repo.getUserByEmail(email);
+      if (!user) throw error;
+    }
+  }
+  if (!user.emailVerifiedAt) {
+    await repo.updateUser(user.id, { emailVerifiedAt: new Date(), passwordHash: await hashPassword(newToken()) });
+    await repo.deleteUserSessions(user.id);
+  }
+  await audit({ action: "account.login_google", targetType: "user", targetId: user.id, userId: user.id, ip: input.ip });
+  await promoteIfBootstrapAdmin(user.id);
+  return (await repo.getUserById(user.id)) ?? user;
+}
+
 export async function resendVerification(user: User): Promise<void> {
   enforceRateLimit(`verify-mail:${user.id}`, 3, 3_600_000);
   if (user.emailVerifiedAt) return;
@@ -149,4 +183,45 @@ export async function signOutOtherSessions(user: User, sessionId: string): Promi
   const closed = await repo.deleteUserSessions(user.id, sessionId);
   await audit({ action: "account.sessions_revoked", targetType: "user", targetId: user.id, userId: user.id, meta: { closed } });
   return closed;
+}
+
+/**
+ * Suppression du compte par son titulaire. Refusée s'il reste un abonnement
+ * payant actif ou d'autres membres dans un espace dont il est propriétaire.
+ * Les sites de ses espaces sont dépubliés puis supprimés ; le compte est rendu
+ * anonyme (les traces nécessaires à la comptabilité restent, sans données personnelles).
+ */
+export async function deleteAccount(user: User, input: { password: string; confirm: string; ip: string }): Promise<void> {
+  enforceRateLimit(`delete-account:${user.id}`, 5, 3_600_000);
+  if (input.confirm.trim().toLowerCase() !== user.email) throw new HttpError(400, "Pour confirmer, saisissez exactement votre adresse e-mail.");
+  const repo = await getRepo();
+  // Mot de passe toujours exigé (une session volée ne suffit pas). Compte créé avec
+  // Google : définir d'abord un mot de passe avec « Mot de passe oublié ».
+  if (!input.password || !(await verifyPassword(input.password, user.passwordHash))) throw new HttpError(400, "Mot de passe incorrect.");
+  const workspaces = await repo.listWorkspacesForUser(user.id);
+  const owned = workspaces.filter((w) => w.role === "owner");
+  for (const w of owned) {
+    const members = await repo.listMembers(w.id);
+    if (members.length > 1) throw new HttpError(409, `Retirez d'abord les autres membres de l'espace « ${w.name} » (page Équipe).`);
+    const subscription = await repo.getSubscription(w.id);
+    if (subscription && subscription.planId !== "free" && subscription.status === "active" && subscription.provider !== "manual") {
+      throw new HttpError(409, "Résiliez d'abord votre abonnement payant (page Abonnement), puis supprimez votre compte.");
+    }
+  }
+  for (const w of owned) {
+    for (const project of await repo.listProjects(w.id)) {
+      const publication = await repo.getPublication(project.id);
+      if (publication?.status === "live") await repo.setPublicationStatus(project.id, "unpublished");
+      await repo.softDeleteProject(project.id);
+    }
+  }
+  for (const w of workspaces.filter((x) => x.role !== "owner")) await repo.removeMember(w.id, user.id);
+  await repo.deleteUserSessions(user.id);
+  await repo.updateUser(user.id, {
+    email: `supprime-${user.id}@compte-supprime.invalid`,
+    name: "Compte supprimé",
+    passwordHash: await hashPassword(newToken()),
+    disabled: true,
+  });
+  await audit({ action: "account.deleted", targetType: "user", targetId: user.id, userId: user.id, ip: input.ip, meta: { workspaces: owned.length } });
 }

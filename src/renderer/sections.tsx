@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { formatMoney } from "@/commerce/money";
 import type { Section, SectionOf } from "@/site/schema";
 import { SiteIcon } from "./icons";
 import {
@@ -8,6 +9,7 @@ import {
   editable,
   Eyebrow,
   Heading,
+  linkProps,
   Media,
   Paragraphs,
   SectionShell,
@@ -515,6 +517,54 @@ function Text({ ctx, section, first }: Props<"text">) {
   );
 }
 
+function Products({ ctx, section, first }: Props<"products">) {
+  const all = ctx.catalog?.products ?? [];
+  const wanted = section.category.trim().toLowerCase();
+  const items = all.filter((p) => !wanted || p.category.trim().toLowerCase() === wanted).slice(0, section.limit);
+  const currency = ctx.catalog?.shop.currency ?? "XOF";
+  if (!items.length && ctx.mode === "live" && !section.title) return null;
+  return (
+    <SectionShell ctx={ctx} section={section}>
+      <Intro ctx={ctx} section={section} title={section.title} subtitle={section.subtitle} first={first} />
+      {items.length === 0 ? (
+        <p className="rounded-[var(--radius)] border border-dashed border-[var(--s-line)] p-8 text-center text-[var(--s-muted)]">
+          {ctx.mode === "edit" ? "Vos produits s'afficheront ici. Ajoutez-les dans l'espace Boutique → Produits." : "Aucun produit n'est disponible pour le moment."}
+        </p>
+      ) : (
+        <ul className={section.layout === "list" ? "flex flex-col gap-4" : "grid grid-cols-2 gap-4 @3xl:grid-cols-3 @5xl:grid-cols-4 @3xl:gap-6"}>
+          {items.map((p, i) => (
+            <li key={p.id}>
+              <Appear ctx={ctx} delay={(i % 4) * 60} className={section.layout === "list" ? "flex gap-4" : "flex h-full flex-col gap-3"}>
+                <a {...linkProps(ctx, `/produit/${p.slug}`)} className={`group relative block overflow-hidden rounded-[var(--radius)] bg-[var(--c-surface)] ${section.layout === "list" ? "size-28 shrink-0" : "aspect-square w-full"}`}>
+                  {p.images[0] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.images[0]} alt={p.name} loading={i < 4 ? "eager" : "lazy"} className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                  ) : (
+                    <span className="flex size-full items-center justify-center p-3 text-center text-sm text-[var(--s-muted)]">{p.name}</span>
+                  )}
+                  {!p.available && <span className="absolute left-2 top-2 rounded-full bg-black/75 px-2.5 py-1 text-xs font-semibold text-white">Épuisé</span>}
+                  {p.available && p.compareAtPrice !== null && p.compareAtPrice > p.price && (
+                    <span className="absolute left-2 top-2 rounded-full bg-[var(--c-accent)] px-2.5 py-1 text-xs font-semibold text-black">−{Math.round((1 - p.price / p.compareAtPrice) * 100)} %</span>
+                  )}
+                </a>
+                <div className="flex flex-col gap-1">
+                  <a {...linkProps(ctx, `/produit/${p.slug}`)} className="font-semibold leading-snug hover:underline">
+                    {p.name}
+                  </a>
+                  <p className="flex flex-wrap items-baseline gap-2">
+                    <span className="font-semibold">{formatMoney(p.price, currency)}</span>
+                    {p.compareAtPrice !== null && p.compareAtPrice > p.price && <span className="text-sm text-[var(--s-muted)] line-through">{formatMoney(p.compareAtPrice, currency)}</span>}
+                  </p>
+                </div>
+              </Appear>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionShell>
+  );
+}
+
 export function RenderSection({ ctx, section, first }: { ctx: RenderContext; section: Section; first: boolean }) {
   switch (section.type) {
     case "hero":
@@ -547,5 +597,7 @@ export function RenderSection({ ctx, section, first }: { ctx: RenderContext; sec
       return <Stats ctx={ctx} section={section} first={first} />;
     case "text":
       return <Text ctx={ctx} section={section} first={first} />;
+    case "products":
+      return <Products ctx={ctx} section={section} first={first} />;
   }
 }

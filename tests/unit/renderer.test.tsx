@@ -74,3 +74,27 @@ describe("affichage", () => {
     assert.match(html, /<span class="sr-only">[^<]+<\/span>/);
   });
 });
+
+describe("boutique sur le site", () => {
+  it("affiche les produits du catalogue et la page produit avec son formulaire", async () => {
+    const { composeSite } = await import("@/templates/compose");
+    const { shopConfig } = await import("@/commerce/catalog");
+    const { defaultStoreSettings } = await import("@/commerce/settings");
+    const { ProductView } = await import("@/renderer/product");
+    const site = composeSite({ name: "Isa Shop", city: "Abidjan", sector: "ecommerce", language: "fr", contact: { email: "", phone: "", whatsapp: "2250700000000", address: "" }, seed: 3, animation: "none" });
+    const product = { id: "11111111-1111-4111-8111-111111111111", name: "Sac cabas", slug: "sac-cabas", description: "Beau sac.\n\n• Anse\n• Poche", price: 15000, compareAtPrice: 20000, images: ["https://exemple.test/sac.jpg"], options: [{ name: "Couleur", values: ["Noir", "Camel"] }], offers: [{ quantity: 2, price: 27000, label: "" }], available: true, category: "Sacs" };
+    const catalog = { products: [product, { ...product, id: "22222222-2222-4222-8222-222222222222", name: "Bague", slug: "bague", category: "Bijoux", available: false }], shop: shopConfig("p", defaultStoreSettings()) };
+    const shopPage = site.pages.find((p) => p.sections.some((s) => s.type === "products"))!;
+    const html = renderToStaticMarkup(<SiteRenderer site={site} page={shopPage} catalog={catalog} basePath="/s/isa" />);
+    assert.ok(html.includes('href="/s/isa/produit/sac-cabas"'));
+    assert.ok(html.includes("−25 %"));
+    assert.ok(html.includes("Épuisé"));
+    const home = site.pages[0];
+    const page = { ...home, id: "__produit", slug: "produit/sac-cabas", sections: [] };
+    const productHtml = renderToStaticMarkup(<SiteRenderer site={site} page={page} catalog={catalog} main={(ctx) => <ProductView ctx={ctx} product={product} related={[]} />} />);
+    assert.equal((productHtml.match(/<h1[\s>]/g) ?? []).length, 1);
+    assert.ok(productHtml.includes("Commander maintenant"));
+    assert.ok(productHtml.includes("Commander sur WhatsApp"));
+    assert.ok(productHtml.includes("Noir") && productHtml.includes("2 articles"));
+  });
+});

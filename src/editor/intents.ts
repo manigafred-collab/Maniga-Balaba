@@ -68,6 +68,7 @@ function findColor(text: string): string | null {
 }
 
 const SECTION_WORDS: [RegExp, SectionType][] = [
+  [/(section|liste|grille|vitrine) (de |des )?produits|mes produits|la boutique/, "products"],
   [/galerie de (proprietes|biens|logements|maisons|appartements|produits|voitures|vehicules|chambres)|annonces|catalogue|liste de (biens|produits)/, "listings"],
   [/galerie|photos|portfolio/, "gallery"],
   [/faq|questions? frequentes?/, "faq"],

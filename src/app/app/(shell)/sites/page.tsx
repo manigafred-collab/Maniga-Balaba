@@ -67,6 +67,9 @@ export default async function SitesPage() {
                         Voir en ligne
                       </a>
                     )}
+                    <Link href={`/app/boutique/${p.id}`} className="rounded-xl border border-line px-3 py-2 text-sm font-semibold">
+                      Boutique
+                    </Link>
                     <Link href={`/app/messages?site=${p.id}`} className="rounded-xl px-3 py-2 text-sm font-semibold text-indigo">
                       Messages
                     </Link>

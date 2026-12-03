@@ -20,8 +20,8 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (!hostname || APP_HOSTS.has(hostname) || hostname.endsWith(".vercel.app")) return NextResponse.next();
-  // API (formulaires des sites) et fichiers téléversés : communs à tous les hôtes.
-  if (pathname.startsWith("/api/") || pathname.startsWith("/uploads/")) return NextResponse.next();
+  // API (formulaires des sites), fichiers téléversés et icônes : communs à tous les hôtes.
+  if (pathname.startsWith("/api/") || pathname.startsWith("/uploads/") || /^\/(icon|apple-icon)[\w-]*\.png$/.test(pathname)) return NextResponse.next();
 
   const url = request.nextUrl.clone();
   const rest = pathname === "/" ? "" : pathname;

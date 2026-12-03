@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import type { SiteConfig } from "@/site/schema";
 import type { Repository } from "./repo";
-import type { AICall, CreditEntry, GenerationJob, Project, ProjectVersion, Publication, User } from "./types";
+import type { AICall, CreditEntry, DiscountCode, GenerationJob, Invitation, Order, Product, Project, ProjectVersion, Publication, Store, User } from "./types";
 
 // Implémentation PostgreSQL (Supabase ou toute base PostgreSQL 15+).
 // Les noms de colonnes snake_case sont convertis en camelCase à la lecture.
@@ -52,6 +52,7 @@ export function createPostgresRepository(url: string, options: { max?: number } 
       return one(await sql<User[]>`select * from users where email = ${email.trim().toLowerCase()}`);
     },
     async updateUser(id, patch) {
+      if (patch.email !== undefined) await sql`update users set email = ${patch.email.trim().toLowerCase()} where id = ${id}`;
       if (patch.name !== undefined) await sql`update users set name = ${patch.name} where id = ${id}`;
       if (patch.passwordHash !== undefined) await sql`update users set password_hash = ${patch.passwordHash} where id = ${id}`;
       if (patch.emailVerifiedAt !== undefined) await sql`update users set email_verified_at = ${patch.emailVerifiedAt} where id = ${id}`;
@@ -116,6 +117,45 @@ export function createPostgresRepository(url: string, options: { max?: number } 
     },
     async getMembership(workspaceId, userId) {
       return one(await sql`select * from workspace_members where workspace_id = ${workspaceId} and user_id = ${userId}`) as never;
+    },
+    async listMembers(workspaceId) {
+      return (await sql`
+        select m.user_id, u.name, u.email, m.role from workspace_members m join users u on u.id = m.user_id
+        where m.workspace_id = ${workspaceId} order by (m.role = 'owner') desc, u.name`) as never;
+    },
+    async setMember(workspaceId, userId, role) {
+      await sql`
+        insert into workspace_members (workspace_id, user_id, role) values (${workspaceId}, ${userId}, ${role})
+        on conflict (workspace_id, user_id) do update set role = excluded.role`;
+    },
+    async removeMember(workspaceId, userId) {
+      await sql`delete from workspace_members where workspace_id = ${workspaceId} and user_id = ${userId}`;
+    },
+    async renameWorkspace(workspaceId, name) {
+      await sql`update workspaces set name = ${name} where id = ${workspaceId}`;
+    },
+    async createInvitation(input) {
+      const rows = await sql<Invitation[]>`
+        insert into workspace_invitations (id, workspace_id, email, role, token_hash, invited_by, expires_at)
+        values (${randomUUID()}, ${input.workspaceId}, ${input.email}, ${input.role}, ${input.tokenHash}, ${input.invitedBy}, ${input.expiresAt})
+        returning *`;
+      return rows[0];
+    },
+    async listInvitations(workspaceId) {
+      return sql<Invitation[]>`
+        select * from workspace_invitations
+        where workspace_id = ${workspaceId} and accepted_at is null and expires_at > now() order by created_at desc`;
+    },
+    async getInvitationByTokenHash(tokenHash) {
+      return one(await sql<Invitation[]>`select * from workspace_invitations where token_hash = ${tokenHash}`);
+    },
+    async acceptInvitation(id) {
+      return one(await sql<Invitation[]>`
+        update workspace_invitations set accepted_at = now()
+        where id = ${id} and accepted_at is null and expires_at > now() returning *`);
+    },
+    async deleteInvitation(id) {
+      await sql`delete from workspace_invitations where id = ${id}`;
     },
 
     async createProject({ workspaceId, name, sector, config, createdBy }) {
@@ -366,6 +406,177 @@ export function createPostgresRepository(url: string, options: { max?: number } 
     },
     async closeReport(id) {
       await sql`update reports set status = 'closed' where id = ${id}`;
+    },
+
+    // ---------------------------------------------------------------- boutique
+    async getStore(projectId) {
+      return one(await sql<Store[]>`select project_id, workspace_id, settings, secrets, updated_at from stores where project_id = ${projectId}`);
+    },
+    async upsertStore({ projectId, workspaceId, settings, secrets }) {
+      const rows = await sql<Store[]>`
+        insert into stores (project_id, workspace_id, settings, secrets)
+        values (${projectId}, ${workspaceId}, ${json(settings ?? {})}, ${json(secrets ?? {})})
+        on conflict (project_id) do update set
+          settings = ${settings === undefined ? sql`stores.settings` : json(settings)},
+          secrets = ${secrets === undefined ? sql`stores.secrets` : json(secrets)},
+          updated_at = now()
+        returning project_id, workspace_id, settings, secrets, updated_at`;
+      return rows[0];
+    },
+
+    async createProduct(input) {
+      try {
+        const rows = await sql<Product[]>`
+          insert into products (id, project_id, workspace_id, name, slug, description, price, compare_at_price, images, options, offers, stock, status, category, position)
+          values (${randomUUID()}, ${input.projectId}, ${input.workspaceId}, ${input.name}, ${input.slug}, ${input.description}, ${input.price},
+            ${input.compareAtPrice}, ${json(input.images)}, ${json(input.options)}, ${json(input.offers)}, ${input.stock}, ${input.status}, ${input.category},
+            (select coalesce(max(position) + 1, 0) from products where project_id = ${input.projectId}))
+          returning *`;
+        return rows[0];
+      } catch (error) {
+        if ((error as { code?: string }).code === "23505") throw new Error("PRODUCT_SLUG_TAKEN");
+        throw error;
+      }
+    },
+    async updateProduct(id, patch) {
+      const columns: Record<string, string> = {
+        name: "name", slug: "slug", description: "description", price: "price", compareAtPrice: "compare_at_price", images: "images",
+        options: "options", offers: "offers", stock: "stock", status: "status", category: "category", position: "position",
+      };
+      const set: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined || !columns[key]) continue;
+        set[columns[key]] = ["images", "options", "offers"].includes(key) ? json(value) : value;
+      }
+      if (!Object.keys(set).length) return one(await sql<Product[]>`select * from products where id = ${id}`);
+      try {
+        return one(await sql<Product[]>`update products set ${sql(set as Record<string, postgres.SerializableParameter>)}, updated_at = now() where id = ${id} returning *`);
+      } catch (error) {
+        if ((error as { code?: string }).code === "23505") throw new Error("PRODUCT_SLUG_TAKEN");
+        throw error;
+      }
+    },
+    async getProduct(id) {
+      return one(await sql<Product[]>`select * from products where id = ${id}`);
+    },
+    async getProductBySlug(projectId, slug) {
+      return one(await sql<Product[]>`select * from products where project_id = ${projectId} and slug = ${slug}`);
+    },
+    async listProducts(projectId, options = {}) {
+      return sql<Product[]>`
+        select * from products where project_id = ${projectId} ${options.activeOnly ? sql`and status = 'active'` : sql``}
+        order by position, created_at limit 1000`;
+    },
+    async deleteProduct(id) {
+      await sql`delete from products where id = ${id}`;
+    },
+    async adjustStock(productId, delta) {
+      await sql`update products set stock = greatest(0, stock + ${delta}), updated_at = now() where id = ${productId} and stock is not null`;
+    },
+
+    async createOrder(input, effects) {
+      const quantities = new Map<string, number>();
+      for (const s of effects.stock) quantities.set(s.productId, (quantities.get(s.productId) ?? 0) + s.quantity);
+      return (await sql.begin(async (tx) => {
+        for (const [productId, quantity] of quantities) {
+          const rows = await tx`
+            update products set stock = stock - ${quantity}, updated_at = now()
+            where id = ${productId} and project_id = ${input.projectId} and (stock is null or stock >= ${quantity}) returning id`;
+          if (!rows.length) throw new Error(`OUT_OF_STOCK:${productId}`);
+        }
+        if (effects.discountId) {
+          const rows = await tx`
+            update discount_codes set used_count = used_count + 1
+            where id = ${effects.discountId} and (max_uses is null or used_count < max_uses) returning id`;
+          if (!rows.length) throw new Error("DISCOUNT_EXHAUSTED");
+        }
+        const [seq] = await tx<{ orderSeq: number }[]>`
+          insert into stores (project_id, workspace_id, order_seq) values (${input.projectId}, ${input.workspaceId}, 1)
+          on conflict (project_id) do update set order_seq = stores.order_seq + 1 returning order_seq`;
+        const [order] = await tx<Order[]>`
+          insert into orders (id, project_id, workspace_id, number, status, customer, items, subtotal, shipping, discount, total, currency,
+            discount_code, source, paid, history, event_id)
+          values (${randomUUID()}, ${input.projectId}, ${input.workspaceId}, ${seq.orderSeq}, ${input.status}, ${json(input.customer)}, ${json(input.items)},
+            ${input.subtotal}, ${input.shipping}, ${input.discount}, ${input.total}, ${input.currency}, ${input.discountCode}, ${input.source},
+            ${input.paid}, ${json(input.history)}, ${input.eventId})
+          returning *`;
+        return order;
+      })) as unknown as Order;
+    },
+    async getOrder(id) {
+      return one(await sql<Order[]>`select * from orders where id = ${id}`);
+    },
+    async listOrders(projectId, q) {
+      const needle = (q.query ?? "").trim().replace(/^#/, "");
+      const like = `%${needle.replace(/[\\%_]/g, "\\$&")}%`;
+      const rows = await sql<(Order & { fullCount: string })[]>`
+        select *, count(*) over () as full_count from orders
+        where project_id = ${projectId}
+          ${q.status ? sql`and status = ${q.status}` : sql``}
+          ${q.since ? sql`and created_at >= ${q.since}` : sql``}
+          ${q.until ? sql`and created_at < ${q.until}` : sql``}
+          ${needle ? sql`and (number::text = ${needle} or customer->>'name' ilike ${like} or customer->>'phone' ilike ${like} or customer->>'city' ilike ${like})` : sql``}
+        order by created_at desc limit ${q.limit} offset ${q.offset}`;
+      const total = rows.length ? Number(rows[0].fullCount) : 0;
+      return { orders: rows.map(({ fullCount: _c, ...o }) => o as Order), total };
+    },
+    async updateOrder(id, patch) {
+      const set: Record<string, unknown> = {};
+      if (patch.status !== undefined) set.status = patch.status;
+      if (patch.paid !== undefined) set.paid = patch.paid;
+      if (patch.customer !== undefined) set.customer = json(patch.customer);
+      if (patch.history !== undefined) set.history = json(patch.history);
+      if (!Object.keys(set).length) return one(await sql<Order[]>`select * from orders where id = ${id}`);
+      return one(await sql<Order[]>`update orders set ${sql(set as Record<string, postgres.SerializableParameter>)}, updated_at = now() where id = ${id} returning *`);
+    },
+
+    async createDiscount(input) {
+      try {
+        const rows = await sql<DiscountCode[]>`
+          insert into discount_codes (id, project_id, code, type, value, min_total, max_uses, starts_at, ends_at, active)
+          values (${randomUUID()}, ${input.projectId}, ${input.code}, ${input.type}, ${input.value}, ${input.minTotal}, ${input.maxUses},
+            ${input.startsAt}, ${input.endsAt}, ${input.active})
+          returning *`;
+        return rows[0];
+      } catch (error) {
+        if ((error as { code?: string }).code === "23505") throw new Error("DISCOUNT_CODE_TAKEN");
+        throw error;
+      }
+    },
+    async updateDiscount(id, patch) {
+      const columns: Record<string, string> = {
+        code: "code", type: "type", value: "value", minTotal: "min_total", maxUses: "max_uses", startsAt: "starts_at", endsAt: "ends_at", active: "active",
+      };
+      const set: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(patch)) if (value !== undefined && columns[key]) set[columns[key]] = value;
+      if (!Object.keys(set).length) return one(await sql<DiscountCode[]>`select * from discount_codes where id = ${id}`);
+      try {
+        return one(await sql<DiscountCode[]>`update discount_codes set ${sql(set as Record<string, postgres.SerializableParameter>)} where id = ${id} returning *`);
+      } catch (error) {
+        if ((error as { code?: string }).code === "23505") throw new Error("DISCOUNT_CODE_TAKEN");
+        throw error;
+      }
+    },
+    async listDiscounts(projectId) {
+      return sql<DiscountCode[]>`select * from discount_codes where project_id = ${projectId} order by created_at desc`;
+    },
+    async getDiscountByCode(projectId, code) {
+      return one(await sql<DiscountCode[]>`select * from discount_codes where project_id = ${projectId} and code = ${code.trim().toUpperCase()}`);
+    },
+    async deleteDiscount(id) {
+      await sql`delete from discount_codes where id = ${id}`;
+    },
+
+    async recordVisit(projectId, day, visitorHash) {
+      await sql`
+        insert into site_visits (project_id, day, visitor_hash) values (${projectId}, ${day}::date, ${visitorHash})
+        on conflict (project_id, day, visitor_hash) do update set views = site_visits.views + 1`;
+    },
+    async visitStats(projectId, sinceDay) {
+      return sql<{ day: string; visitors: number; views: number }[]>`
+        select to_char(day, 'YYYY-MM-DD') as day, count(*)::int as visitors, sum(views)::int as views
+        from site_visits where project_id = ${projectId} and day >= ${sinceDay}::date
+        group by day order by day`;
     },
   };
 }

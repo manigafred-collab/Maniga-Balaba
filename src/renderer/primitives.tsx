@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { Catalog } from "@/commerce/catalog";
 import type { Image, Link, Section, SiteConfig } from "@/site/schema";
 import { Reveal } from "./Reveal";
 import { toneVars } from "./theme";
@@ -11,6 +12,8 @@ export interface RenderContext {
   /** Adresse d'envoi du formulaire de contact (sites publiés uniquement). */
   formAction?: string;
   formStatus?: "sent" | "error" | null;
+  /** Produits et réglages publics de la boutique (sections « Produits », pages produit). */
+  catalog?: Catalog;
 }
 
 export function animated(ctx: RenderContext): boolean {

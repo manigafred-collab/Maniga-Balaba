@@ -8,6 +8,7 @@ import { appContext } from "@/server/context";
 import { getRepo } from "@/server/db";
 import { ensureMonthlyGrant, workspacePlan } from "@/server/services/billing";
 import { aiClient } from "@/server/services/generation";
+import { publicCatalog } from "@/server/services/store";
 
 export const metadata: Metadata = { title: `Atelier · ${PLATFORM.name}`, robots: { index: false } };
 
@@ -21,7 +22,7 @@ export default async function AtelierPage({ params }: { params: Promise<{ id: st
   const { project, membership } = access;
   const repo = await getRepo();
   await ensureMonthlyGrant(project.workspaceId);
-  const [publication, plan, balance] = await Promise.all([repo.getPublication(project.id), workspacePlan(project.workspaceId), repo.creditBalance(project.workspaceId)]);
+  const [publication, plan, balance, catalog] = await Promise.all([repo.getPublication(project.id), workspacePlan(project.workspaceId), repo.creditBalance(project.workspaceId), publicCatalog(project.id)]);
   const rootDomain = PLATFORM.rootDomain;
 
   return (
@@ -40,6 +41,7 @@ export default async function AtelierPage({ params }: { params: Promise<{ id: st
       rootDomain={rootDomain}
       localSites={!process.env.NEXT_PUBLIC_ROOT_DOMAIN || rootDomain.startsWith("localhost")}
       appHost={PLATFORM.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+      catalog={catalog}
     />
   );
 }

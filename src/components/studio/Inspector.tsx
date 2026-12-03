@@ -210,6 +210,18 @@ function SectionEditor({ editor, section }: { editor: EditorApi; section: Sectio
         </div>
       )}
 
+      {section.type === "products" && (
+        <div className="px-4 pt-4">
+          <Alert tone="info">
+            Cette section affiche les produits en vente de votre boutique. Ajoutez-les et fixez leurs prix dans{" "}
+            <a href={`/app/boutique/${editor.projectId}/produits`} className="font-semibold underline">
+              Boutique → Produits
+            </a>
+            .
+          </Alert>
+        </div>
+      )}
+
       <PanelSection title="Mise en forme">
         <SelectField label="Fond de la section" value={section.tone} options={TONES} disabled={readOnly} onChange={(tone) => run([{ op: "setSectionProps", pageId: page.id, sectionId: section.id, tone: tone as Section["tone"] }])} />
         {variants && "variant" in section && (

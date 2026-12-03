@@ -14,6 +14,10 @@ export interface PlanLimits {
   versionsKept: number;
   storageMb: number;
   advancedAI: boolean;
+  /** Produits par boutique. */
+  products: number;
+  /** Membres de l'équipe (propriétaire compris). */
+  members: number;
 }
 
 export interface Plan {
@@ -28,25 +32,25 @@ export const PLANS: Record<PlanId, Plan> = {
     id: "free",
     name: "Gratuit",
     pitch: "Pour essayer et publier un premier site",
-    limits: { projects: 1, pagesPerSite: 5, monthlyCredits: 20, customDomains: 0, removeBadge: false, versionsKept: 10, storageMb: 50, advancedAI: false },
+    limits: { projects: 1, pagesPerSite: 5, monthlyCredits: 20, customDomains: 0, removeBadge: false, versionsKept: 10, storageMb: 50, advancedAI: false, products: 30, members: 2 },
   },
   starter: {
     id: "starter",
     name: "Starter",
     pitch: "Pour un site professionnel à votre nom",
-    limits: { projects: 3, pagesPerSite: 10, monthlyCredits: 100, customDomains: 1, removeBadge: true, versionsKept: 50, storageMb: 500, advancedAI: false },
+    limits: { projects: 3, pagesPerSite: 10, monthlyCredits: 100, customDomains: 1, removeBadge: true, versionsKept: 50, storageMb: 500, advancedAI: false, products: 300, members: 3 },
   },
   pro: {
     id: "pro",
     name: "Pro",
     pitch: "Pour les indépendants et les agences",
-    limits: { projects: 10, pagesPerSite: 20, monthlyCredits: 400, customDomains: 5, removeBadge: true, versionsKept: 200, storageMb: 2000, advancedAI: true },
+    limits: { projects: 10, pagesPerSite: 20, monthlyCredits: 400, customDomains: 5, removeBadge: true, versionsKept: 200, storageMb: 2000, advancedAI: true, products: 2000, members: 10 },
   },
   business: {
     id: "business",
     name: "Business",
     pitch: "Pour les équipes et les gros volumes",
-    limits: { projects: 50, pagesPerSite: 20, monthlyCredits: 1500, customDomains: 25, removeBadge: true, versionsKept: 500, storageMb: 10000, advancedAI: true },
+    limits: { projects: 50, pagesPerSite: 20, monthlyCredits: 1500, customDomains: 25, removeBadge: true, versionsKept: 500, storageMb: 10000, advancedAI: true, products: 10000, members: 50 },
   },
 };
 
@@ -54,6 +58,7 @@ export const PLANS: Record<PlanId, Plan> = {
 export const CREDIT_COSTS = {
   expressGeneration: 5,
   aiEdit: 1,
+  productDraft: 1,
 } as const;
 
 export interface PlanPrice {

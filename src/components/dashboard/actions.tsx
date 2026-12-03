@@ -151,3 +151,56 @@ export function ActionButton({ url, method = "POST", label, done, variant = "sec
     </div>
   );
 }
+
+/** Suppression du compte : adresse e-mail à saisir et mot de passe. */
+export function DeleteAccount({ email }: { email: string }) {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!open) {
+    return (
+      <Button type="button" variant="secondary" className="self-start text-danger" onClick={() => setOpen(true)}>
+        Supprimer mon compte
+      </Button>
+    );
+  }
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger-soft p-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+          await api("/api/account/delete", { body: { confirm, password } });
+          window.location.href = "/";
+        } catch (err) {
+          setError(errorMessage(err));
+          setBusy(false);
+        }
+      }}
+    >
+      <p className="text-sm text-danger">
+        Vos sites seront dépubliés et supprimés, vos données personnelles effacées. Cette action est définitive. Saisissez <strong>{email}</strong> pour confirmer.
+      </p>
+      <Field label="Adresse e-mail" htmlFor="del-confirm">
+        <Input id="del-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" className="bg-white" />
+      </Field>
+      <Field label="Mot de passe" htmlFor="del-password" hint="Compte créé avec Google : définissez d'abord un mot de passe avec « Mot de passe oublié ».">
+        <Input id="del-password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className="bg-white" />
+      </Field>
+      {error && <p className="text-sm text-danger">{error}</p>}
+      <div className="flex gap-2">
+        <Button type="submit" variant="danger" disabled={busy || confirm.trim().toLowerCase() !== email}>
+          {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
+          Supprimer définitivement
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          Annuler
+        </Button>
+      </div>
+    </form>
+  );
+}

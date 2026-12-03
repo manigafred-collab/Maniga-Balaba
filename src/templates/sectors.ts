@@ -4,7 +4,7 @@ import type { FontId, IconName, SectorId } from "@/site/constants";
 // contiennent ni chiffre, ni témoignage, ni récompense : ce qui dépend du client
 // est écrit entre [crochets] pour qu'il le complète.
 
-export type OfferKind = "services" | "menu" | "listings" | "pricing";
+export type OfferKind = "services" | "menu" | "listings" | "pricing" | "products";
 
 export interface SectorSpec {
   id: SectorId;
@@ -293,9 +293,9 @@ export const SECTORS: SectorSpec[] = [
     visual: true,
     hero: { eyebrow: "{name}", title: "[Votre produit phare, présenté en une phrase]", subtitle: "Livraison à {city}. Commandez en quelques clics, nous vous confirmons par téléphone ou WhatsApp.", cta: "Voir les produits" },
     features: { title: "Commander chez nous", items: [["truck", "Livraison", "[Délais et zones de livraison.]"], ["message", "Confirmation", "Nous confirmons chaque commande avec vous."], ["shield", "Retours", "[Votre politique d'échange ou de retour.]"]] },
-    offer: { kind: "listings", pageSlug: "produits", pageTitle: "Produits", title: "Nos produits", items: [["[Produit 1]", "[Description courte]"], ["[Produit 2]", "[Description courte]"], ["[Produit 3]", "[Description courte]"]] },
+    offer: { kind: "products", pageSlug: "boutique", pageTitle: "Boutique", title: "Nos produits", items: [] },
     about: { title: "La marque", text: "[Présentez votre marque, vos produits et vos engagements.]" },
-    faq: [["Comment commander ?", "Contactez-nous via le formulaire ou sur WhatsApp. Le paiement en ligne sera disponible une fois un prestataire de paiement configuré."], ["Quels sont les délais de livraison ?", "[Précisez vos délais.]"]],
+    faq: [["Comment commander ?", "Choisissez un produit, remplissez le formulaire de commande sur sa page : nous vous contactons pour confirmer. [Précisez vos moyens de paiement.]"], ["Quels sont les délais de livraison ?", "[Précisez vos délais.]"]],
     cta: { title: "Une question sur un produit ?", label: "Nous écrire" },
   },
   {

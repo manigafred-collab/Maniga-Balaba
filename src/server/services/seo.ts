@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import type { PublicProduct } from "@/commerce/catalog";
+import { toDecimal } from "@/commerce/money";
 import { PLATFORM, publicSiteUrl } from "@/config/platform";
 import type { Page, SiteConfig } from "@/site/schema";
 
@@ -38,12 +40,12 @@ function firstImage(page: Page): string | undefined {
   return undefined;
 }
 
-export function publishedMetadata(site: SiteConfig, page: Page, key: SiteKey): Metadata {
+export function publishedMetadata(site: SiteConfig, page: Page, key: SiteKey, productImage?: string): Metadata {
   const base = siteBaseUrl(key);
   const url = page.slug ? `${base}/${page.slug}` : base;
   const title = pageTitle(site, page);
   const description = pageDescription(site, page);
-  const image = absolute(base, firstImage(page) ?? site.identity.logo?.src);
+  const image = absolute(base, productImage ?? firstImage(page) ?? site.identity.logo?.src);
   return {
     title: { absolute: title },
     description,
@@ -101,11 +103,34 @@ export function structuredData(site: SiteConfig, key: SiteKey): Record<string, u
   return data;
 }
 
-export function sitemapXml(site: SiteConfig, key: SiteKey, lastModified: Date): string {
+/** Données structurées d'une page produit (prix et disponibilité réels de la boutique). */
+export function productStructuredData(site: SiteConfig, key: SiteKey, product: PublicProduct, currency: string): Record<string, unknown> {
+  const url = `${siteBaseUrl(key)}/produit/${product.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    url,
+    ...(product.description ? { description: product.description.slice(0, 5000) } : {}),
+    ...(product.images.length ? { image: product.images.map((src) => absolute("", src)) } : {}),
+    ...(product.category ? { category: product.category } : {}),
+    brand: { "@type": "Brand", name: site.identity.name },
+    offers: {
+      "@type": "Offer",
+      url,
+      priceCurrency: currency,
+      price: toDecimal(product.price, currency),
+      availability: product.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    },
+  };
+}
+
+export function sitemapXml(site: SiteConfig, key: SiteKey, lastModified: Date, products: { slug: string; updatedAt: Date }[] = []): string {
   const base = siteBaseUrl(key);
-  const urls = site.pages
-    .map((p) => `  <url><loc>${escapeXml(p.slug ? `${base}/${p.slug}` : base)}</loc><lastmod>${lastModified.toISOString()}</lastmod></url>`)
-    .join("\n");
+  const urls = [
+    ...site.pages.map((p) => `  <url><loc>${escapeXml(p.slug ? `${base}/${p.slug}` : base)}</loc><lastmod>${lastModified.toISOString()}</lastmod></url>`),
+    ...products.map((p) => `  <url><loc>${escapeXml(`${base}/produit/${p.slug}`)}</loc><lastmod>${p.updatedAt.toISOString()}</lastmod></url>`),
+  ].join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
