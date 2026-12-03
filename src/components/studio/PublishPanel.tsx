@@ -41,6 +41,8 @@ export function PublishPanel({
   limits,
   emailVerified,
   rootDomain,
+  localSites,
+  appHost,
   siteUrl,
   publication,
   onPublication,
@@ -54,6 +56,9 @@ export function PublishPanel({
   limits: StudioLimits;
   emailVerified: boolean;
   rootDomain: string;
+  /** Sans domaine propre : les sites sont servis sous <application>/s/<adresse>. */
+  localSites: boolean;
+  appHost: string;
   siteUrl: (subdomain: string) => string;
   publication: PublicationInfo | null;
   onPublication: (publication: PublicationInfo | null) => void;
@@ -131,7 +136,7 @@ export function PublishPanel({
         </div>
         {live && publication && (
           <a href={siteUrl(publication.subdomain)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 break-all text-sm font-semibold text-indigo underline underline-offset-4">
-            {siteUrl(publication.subdomain).replace(/^https?:\/\//, "")}
+            {localSites ? `${appHost}/s/${publication.subdomain}` : siteUrl(publication.subdomain).replace(/^https?:\/\//, "")}
             <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
           </a>
         )}
@@ -141,6 +146,7 @@ export function PublishPanel({
             Adresse sur la plateforme
           </label>
           <div className="flex items-center overflow-hidden rounded-xl border border-line focus-within:border-indigo">
+            {localSites && <span className="max-w-[55%] shrink-0 truncate border-r border-line bg-paper px-2 font-mono text-xs leading-10 text-muted" title={`${appHost}/s/`}>{appHost}/s/</span>}
             <input
               id="subdomain"
               value={subdomain}
@@ -149,7 +155,7 @@ export function PublishPanel({
               maxLength={40}
               className="h-10 min-w-0 flex-1 px-3 font-mono text-sm outline-none disabled:bg-paper"
             />
-            <span className="shrink-0 border-l border-line bg-paper px-2 font-mono text-xs leading-10 text-muted">.{rootDomain}</span>
+            {!localSites && <span className="shrink-0 border-l border-line bg-paper px-2 font-mono text-xs leading-10 text-muted">.{rootDomain}</span>}
           </div>
           {live && <p className="text-xs text-muted">Pour changer d&apos;adresse, dépubliez d&apos;abord le site.</p>}
         </div>

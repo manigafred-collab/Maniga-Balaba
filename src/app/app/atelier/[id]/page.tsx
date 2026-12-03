@@ -39,6 +39,7 @@ export default async function AtelierPage({ params }: { params: Promise<{ id: st
       emailVerified={!!user.emailVerifiedAt}
       rootDomain={rootDomain}
       localSites={!process.env.NEXT_PUBLIC_ROOT_DOMAIN || rootDomain.startsWith("localhost")}
+      appHost={PLATFORM.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}
     />
   );
 }

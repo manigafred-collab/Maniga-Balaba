@@ -34,9 +34,10 @@ export interface StudioProps {
   emailVerified: boolean;
   rootDomain: string;
   localSites: boolean;
+  appHost: string;
 }
 
-export function Studio({ project, readOnly, publication: initialPublication, limits, credits: initialCredits, simulatedAI, emailVerified, rootDomain, localSites }: StudioProps) {
+export function Studio({ project, readOnly, publication: initialPublication, limits, credits: initialCredits, simulatedAI, emailVerified, rootDomain, localSites, appHost }: StudioProps) {
   const projectId = project.id;
   // --------------------------------------------------------------- état du site
   const historyRef = useRef<History>(createHistory(project.config));
@@ -464,6 +465,8 @@ export function Studio({ project, readOnly, publication: initialPublication, lim
                 limits={limits}
                 emailVerified={emailVerified}
                 rootDomain={rootDomain}
+                localSites={localSites}
+                appHost={appHost}
                 siteUrl={siteUrl}
                 publication={publication}
                 onPublication={setPublication}
