@@ -9,6 +9,7 @@ export function BoutiqueTabs({ base }: { base: string }) {
   const items = [
     { href: base, label: "Tableau de bord" },
     { href: `${base}/commandes`, label: "Commandes" },
+    { href: `${base}/livraisons`, label: "Livraisons" },
     { href: `${base}/produits`, label: "Produits" },
     { href: `${base}/marketing`, label: "Marketing" },
     { href: `${base}/reglages`, label: "Réglages" },

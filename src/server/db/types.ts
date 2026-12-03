@@ -282,8 +282,53 @@ export interface Order {
   history: { status: OrderStatus; at: string; by: string | null }[];
   /** Identifiant d'événement partagé entre pixel et API Conversions (déduplication). */
   eventId: string;
+  /** 8 derniers chiffres du téléphone : historique du client, numéros bloqués. */
+  phoneKey: string;
+  confirmation: OrderConfirmation;
+  notes: { at: string; by: string | null; text: string }[];
+  /** Signaux : « doublon » (même numéro, même produit, moins de 24 h). */
+  flags: string[];
+  /** Membre de l'équipe chargé de confirmer la commande. */
+  assignee: string | null;
+  courierId: string | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface OrderConfirmation {
+  attempts?: number;
+  lastAttemptAt?: string;
+  outcome?: "unreachable" | "callback" | "";
+  callbackAt?: string | null;
+}
+
+export interface Courier {
+  id: string;
+  projectId: string;
+  name: string;
+  phone: string;
+  active: boolean;
+  createdAt: Date;
+}
+
+export interface Remittance {
+  id: string;
+  projectId: string;
+  courierId: string;
+  amount: number;
+  note: string;
+  createdBy: string | null;
+  createdAt: Date;
+}
+
+export interface PushSubscriptionRecord {
+  id: string;
+  userId: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  userAgent: string;
+  createdAt: Date;
 }
 
 export interface DiscountCode {

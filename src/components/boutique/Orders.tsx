@@ -3,10 +3,10 @@
 import { ChevronDown, Download, Loader2, MessageCircle, Phone, Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ORDER_STATUS_LABELS } from "@/commerce/status";
 import { api, errorMessage } from "@/components/studio/api";
-import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Field, Input, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { ORDER_STATUSES, type Order, type OrderStatus, type Product } from "@/server/db/types";
 import { MoneyInput, money, StatusBadge, whatsappLink } from "./common";
@@ -72,46 +72,189 @@ export function OrdersFilters({ base, status, query, counts }: { base: string; s
   );
 }
 
-export function OrderList({ projectId, orders, currency, dial, siteName, readOnly, openNumber, timeZone }: { projectId: string; orders: Order[]; currency: string; dial: string; siteName: string; readOnly: boolean; openNumber?: number; timeZone: string }) {
+type Member = { userId: string; name: string };
+type CourierLite = { id: string; name: string; active: boolean };
+
+export function OrderList({
+  projectId,
+  orders,
+  currency,
+  dial,
+  siteName,
+  readOnly,
+  openNumber,
+  timeZone,
+  members = [],
+  couriers = [],
+}: {
+  projectId: string;
+  orders: Order[];
+  currency: string;
+  dial: string;
+  siteName: string;
+  readOnly: boolean;
+  openNumber?: number;
+  timeZone: string;
+  members?: Member[];
+  couriers?: CourierLite[];
+}) {
+  const router = useRouter();
   const [open, setOpen] = useState<string | null>(orders.find((o) => o.number === openNumber)?.id ?? null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone });
+  const time = new Intl.DateTimeFormat("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone });
+  const nameOf = (id: string | null) => members.find((m) => m.userId === id)?.name.split(" ")[0];
   if (!orders.length) return <p className="rounded-2xl border border-line bg-white p-6 text-muted">Aucune commande ne correspond.</p>;
+
+  async function bulk(body: Record<string, unknown>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/api/boutique/${projectId}/orders/bulk`, { body: { ids: selected, ...body } });
+      setSelected([]);
+      router.refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const printHref = (type: string) => `/app/impression/${projectId}?type=${type}&ids=${selected.join(",")}`;
+
   return (
-    <ul className="flex flex-col gap-2">
-      {orders.map((o) => (
-        <li key={o.id} className="overflow-hidden rounded-2xl border border-line bg-white">
-          <button type="button" aria-expanded={open === o.id} onClick={() => setOpen(open === o.id ? null : o.id)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 p-4 text-left hover:bg-paper">
-            <span className="w-14 font-semibold">n° {o.number}</span>
-            <span className="min-w-40 flex-1">
-              <span className="block font-semibold">{o.customer.name}</span>
-              <span className="block text-sm text-muted">
-                {o.customer.phone}
-                {o.customer.city && ` · ${o.customer.city}`}
-              </span>
-            </span>
-            <span className="hidden min-w-40 flex-1 text-sm text-muted md:block">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</span>
-            <span className="w-28 text-right font-semibold">{money(o.total, o.currency || currency)}</span>
-            <span className="w-24">
-              <StatusBadge status={o.status} />
-            </span>
-            <span className="w-28 text-right text-sm text-muted">{fmt.format(new Date(o.createdAt))}</span>
-            <ChevronDown className={cn("size-4 shrink-0 transition-transform", open === o.id && "rotate-180")} aria-hidden="true" />
+    <div className="flex flex-col gap-2">
+      {selected.length > 0 && (
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-indigo/30 bg-indigo-soft p-3 text-sm">
+          <strong>{selected.length} sélectionnée{selected.length > 1 ? "s" : ""}</strong>
+          {!readOnly && (
+            <>
+              <Button size="sm" disabled={busy} onClick={() => void bulk({ action: "status", status: "confirmed" })}>
+                Confirmer
+              </Button>
+              <Button size="sm" variant="secondary" disabled={busy} onClick={() => void bulk({ action: "status", status: "shipped" })}>
+                Marquer expédiées
+              </Button>
+              {couriers.some((c) => c.active) && (
+                <Select aria-label="Attribuer au livreur" className="h-9 w-48 text-sm" value="" disabled={busy} onChange={(e) => e.target.value && void bulk({ action: "courier", courierId: e.target.value === "-" ? null : e.target.value })}>
+                  <option value="">Attribuer au livreur…</option>
+                  {couriers.filter((c) => c.active).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                  <option value="-">Aucun livreur</option>
+                </Select>
+              )}
+              {members.length > 1 && (
+                <Select aria-label="Confier à" className="h-9 w-44 text-sm" value="" disabled={busy} onChange={(e) => e.target.value && void bulk({ action: "assign", assignee: e.target.value === "-" ? null : e.target.value })}>
+                  <option value="">Confier à…</option>
+                  {members.map((m) => (
+                    <option key={m.userId} value={m.userId}>
+                      {m.name}
+                    </option>
+                  ))}
+                  <option value="-">Personne</option>
+                </Select>
+              )}
+            </>
+          )}
+          <a href={printHref("bordereaux")} target="_blank" rel="noopener" className="inline-flex h-9 items-center rounded-xl border border-line bg-white px-3 font-semibold">
+            Bordereaux
+          </a>
+          <a href={printHref("feuille")} target="_blank" rel="noopener" className="inline-flex h-9 items-center rounded-xl border border-line bg-white px-3 font-semibold">
+            Feuille de route
+          </a>
+          <button type="button" className="ml-auto text-sm underline" onClick={() => setSelected([])}>
+            Tout désélectionner
           </button>
-          {open === o.id && <OrderDetail projectId={projectId} order={o} dial={dial} siteName={siteName} readOnly={readOnly} fmt={fmt} />}
-        </li>
-      ))}
-    </ul>
+        </div>
+      )}
+      {error && <Alert tone="danger">{error}</Alert>}
+      <ul className="flex flex-col gap-2">
+        {orders.map((o) => {
+          const c = o.confirmation ?? {};
+          const courier = couriers.find((x) => x.id === o.courierId);
+          return (
+            <li key={o.id} className={cn("overflow-hidden rounded-2xl border bg-white", selected.includes(o.id) ? "border-indigo" : "border-line")}>
+              <div className="flex items-stretch">
+                <label className="flex items-center pl-4">
+                  <span className="sr-only">Sélectionner la commande n° {o.number}</span>
+                  <input type="checkbox" checked={selected.includes(o.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, o.id] : selected.filter((x) => x !== o.id))} />
+                </label>
+                <button type="button" aria-expanded={open === o.id} onClick={() => setOpen(open === o.id ? null : o.id)} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 p-4 text-left hover:bg-paper">
+                  <span className="w-14 font-semibold">n° {o.number}</span>
+                  <span className="min-w-40 flex-1">
+                    <span className="block font-semibold">{o.customer.name}</span>
+                    <span className="block text-sm text-muted">
+                      {o.customer.phone}
+                      {o.customer.city && ` · ${o.customer.city}`}
+                    </span>
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {o.flags?.includes("doublon") && <Badge tone="warning">Doublon probable</Badge>}
+                      {o.status === "pending" && c.outcome === "unreachable" && <Badge tone="danger">Injoignable ×{c.attempts}</Badge>}
+                      {o.status === "pending" && c.outcome === "callback" && <Badge tone="indigo">À rappeler{c.callbackAt ? ` ${time.format(new Date(c.callbackAt))}` : ""}</Badge>}
+                      {courier && <Badge>Livreur : {courier.name}</Badge>}
+                      {o.assignee && members.length > 1 && <Badge>{nameOf(o.assignee)}</Badge>}
+                    </span>
+                  </span>
+                  <span className="hidden min-w-40 flex-1 text-sm text-muted md:block">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</span>
+                  <span className="w-28 text-right font-semibold">{money(o.total, o.currency || currency)}</span>
+                  <span className="w-24">
+                    <StatusBadge status={o.status} />
+                  </span>
+                  <span className="w-28 text-right text-sm text-muted">{fmt.format(new Date(o.createdAt))}</span>
+                  <ChevronDown className={cn("size-4 shrink-0 transition-transform", open === o.id && "rotate-180")} aria-hidden="true" />
+                </button>
+              </div>
+              {open === o.id && <OrderDetail projectId={projectId} order={o} dial={dial} siteName={siteName} readOnly={readOnly} fmt={fmt} members={members} couriers={couriers} />}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
-function OrderDetail({ projectId, order: initial, dial, siteName, readOnly, fmt }: { projectId: string; order: Order; dial: string; siteName: string; readOnly: boolean; fmt: Intl.DateTimeFormat }) {
+function OrderDetail({
+  projectId,
+  order: initial,
+  dial,
+  siteName,
+  readOnly,
+  fmt,
+  members,
+  couriers,
+}: {
+  projectId: string;
+  order: Order;
+  dial: string;
+  siteName: string;
+  readOnly: boolean;
+  fmt: Intl.DateTimeFormat;
+  members: Member[];
+  couriers: CourierLite[];
+}) {
   const router = useRouter();
   const [order, setOrder] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [customer, setCustomer] = useState(order.customer);
+  const [note, setNote] = useState("");
+  const [callbackAt, setCallbackAt] = useState("");
+  const [history, setHistory] = useState<{ total: number; delivered: number; refused: number; open: number; blocked: boolean } | null>(null);
   const m = (v: number) => money(v, order.currency);
+  useEffect(() => {
+    let alive = true;
+    api<{ total: number; delivered: number; refused: number; open: number; blocked: boolean }>(`/api/boutique/${projectId}/orders/${order.id}/history`)
+      .then((h) => alive && setHistory(h))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [projectId, order.id]);
 
   async function patch(key: string, body: Record<string, unknown>) {
     setBusy(key);
@@ -121,6 +264,7 @@ function OrderDetail({ projectId, order: initial, dial, siteName, readOnly, fmt 
       setOrder(updated);
       setCustomer(updated.customer);
       setEditing(false);
+      if (body.blockPhone !== undefined && history) setHistory({ ...history, blocked: Boolean(body.blockPhone) });
       router.refresh();
     } catch (e) {
       setError(errorMessage(e));
@@ -228,6 +372,92 @@ function OrderDetail({ projectId, order: initial, dial, siteName, readOnly, fmt 
             <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp
           </a>
         </div>
+        {history && (
+          <p className="text-sm">
+            {history.total === 0 ? (
+              <Badge>Premier achat</Badge>
+            ) : (
+              <>
+                <Badge tone={history.refused > history.delivered ? "danger" : "success"}>
+                  Déjà client : {history.delivered} livrée{history.delivered > 1 ? "s" : ""}, {history.refused} refusée{history.refused > 1 ? "s" : ""}
+                </Badge>
+                {history.open > 0 && <span className="ml-2 text-muted">{history.open} autre{history.open > 1 ? "s" : ""} en cours</span>}
+              </>
+            )}
+            {history.blocked && <Badge tone="danger" className="ml-2">Numéro bloqué</Badge>}
+          </p>
+        )}
+        {!readOnly && order.status === "pending" && (
+          <div className="flex flex-col gap-2 rounded-xl border border-line bg-white p-3">
+            <h3 className="font-semibold">Appel de confirmation</h3>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => void patch("unreachable", { call: { outcome: "unreachable", note } }).then(() => setNote(""))}>
+                Injoignable
+              </Button>
+              <Input type="datetime-local" aria-label="Rappeler le" className="h-9 w-52" value={callbackAt} onChange={(e) => setCallbackAt(e.target.value)} />
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy !== null}
+                onClick={() => void patch("callback", { call: { outcome: "callback", callbackAt: callbackAt ? new Date(callbackAt).toISOString() : null, note } }).then(() => setNote(""))}
+              >
+                À rappeler
+              </Button>
+            </div>
+            {(order.confirmation?.attempts ?? 0) > 0 && <p className="text-xs text-muted">{order.confirmation.attempts} appel{(order.confirmation.attempts ?? 0) > 1 ? "s" : ""} sans confirmation.</p>}
+          </div>
+        )}
+        {!readOnly && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {members.length > 1 && (
+              <Field label="Responsable" htmlFor={`as-${order.id}`}>
+                <Select id={`as-${order.id}`} className="h-10" value={order.assignee ?? ""} onChange={(e) => void patch("assignee", { assignee: e.target.value || null })}>
+                  <option value="">Personne</option>
+                  {members.map((mb) => (
+                    <option key={mb.userId} value={mb.userId}>
+                      {mb.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            {couriers.length > 0 && (
+              <Field label="Livreur" htmlFor={`co-${order.id}`}>
+                <Select id={`co-${order.id}`} className="h-10" value={order.courierId ?? ""} onChange={(e) => void patch("courier", { courierId: e.target.value || null })}>
+                  <option value="">Aucun</option>
+                  {couriers.filter((c) => c.active || c.id === order.courierId).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+          </div>
+        )}
+        {(order.notes?.length ?? 0) > 0 && (
+          <ul className="flex flex-col gap-1 text-sm">
+            {order.notes.map((n, i) => (
+              <li key={i} className="rounded-lg bg-white px-2 py-1">
+                <span className="text-muted">{fmt.format(new Date(n.at))} :</span> {n.text}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!readOnly && (
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (note.trim()) void patch("note", { note }).then(() => setNote(""));
+            }}
+          >
+            <Input aria-label="Note interne" placeholder="Note interne (ex. : livrer après 18 h)" className="h-9" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+            <Button size="sm" variant="secondary" type="submit" disabled={busy !== null || !note.trim()}>
+              Noter
+            </Button>
+          </form>
+        )}
         {!readOnly && (
           <>
             <h3 className="mt-2 font-semibold">Traitement</h3>
@@ -244,6 +474,11 @@ function OrderDetail({ projectId, order: initial, dial, siteName, readOnly, fmt 
               Paiement encaissé
             </label>
             {(order.status === "cancelled" || order.status === "returned") && <p className="text-xs text-muted">Le stock des articles a été remis en vente.</p>}
+            {history && (
+              <button type="button" className="self-start text-sm text-danger underline" disabled={busy !== null} onClick={() => void patch("block", { blockPhone: !history.blocked })}>
+                {history.blocked ? "Débloquer ce numéro" : "Bloquer ce numéro (fausses commandes)"}
+              </button>
+            )}
           </>
         )}
         {error && <Alert tone="danger">{error}</Alert>}

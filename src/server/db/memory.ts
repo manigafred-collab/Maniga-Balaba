@@ -5,6 +5,7 @@ import type {
   Asset,
   AuditEntry,
   AuthToken,
+  Courier,
   CreditEntry,
   DiscountCode,
   Domain,
@@ -18,6 +19,8 @@ import type {
   Project,
   ProjectVersion,
   Publication,
+  PushSubscriptionRecord,
+  Remittance,
   Report,
   Session,
   Store,
@@ -54,12 +57,18 @@ interface Tables {
   discounts: DiscountCode[];
   visits: { projectId: string; day: string; visitorHash: string; views: number }[];
   invitations: Invitation[];
+  couriers: Courier[];
+  remittances: Remittance[];
+  push: PushSubscriptionRecord[];
+  onboarding: { userId: string; kind: string; sentAt: Date }[];
+  secrets: Map<string, string>;
 }
 
 const emptyTables = (): Tables => ({
   users: [], sessions: [], tokens: [], workspaces: [], members: [], projects: [], versions: [], jobs: [], aiCalls: [],
   publications: [], domains: [], assets: [], subscriptions: [], payments: [], credits: [], audit: [], submissions: [], reports: [],
   stores: [], products: [], orders: [], discounts: [], visits: [], invitations: [],
+  couriers: [], remittances: [], push: [], onboarding: [], secrets: new Map(),
 });
 
 const clone = <T>(v: T): T => structuredClone(v);
@@ -463,7 +472,7 @@ export function createMemoryRepository(): Repository {
         t.stores.push(st);
       }
       st.orderSeq += 1;
-      const o: Order = { ...clone(input), id: randomUUID(), number: st.orderSeq, createdAt: now(), updatedAt: now() };
+      const o: Order = { confirmation: {}, notes: [], assignee: null, courierId: null, ...clone(input), id: randomUUID(), number: st.orderSeq, createdAt: now(), updatedAt: now() };
       t.orders.push(o);
       return clone(o);
     },
@@ -478,13 +487,16 @@ export function createMemoryRepository(): Repository {
         .filter((o) => !q.status || o.status === q.status)
         .filter((o) => !q.since || o.createdAt >= q.since)
         .filter((o) => !q.until || o.createdAt < q.until)
+        .filter((o) => !q.courierId || o.courierId === q.courierId)
+        .filter((o) => !q.ids || q.ids.includes(o.id))
+        .filter((o) => !q.queue || o.status === "pending")
         .filter(
           (o) =>
             !needle ||
             String(o.number) === needle ||
             [o.customer.name, o.customer.phone, o.customer.city].some((v) => v.toLowerCase().includes(needle)),
         )
-        .sort((a, b) => +b.createdAt - +a.createdAt);
+        .sort((a, b) => (q.queue ? queueKey(a).localeCompare(queueKey(b)) || +a.createdAt - +b.createdAt : +b.createdAt - +a.createdAt));
       return { orders: clone(all.slice(q.offset, q.offset + q.limit)), total: all.length };
     },
     async updateOrder(id, patch) {
@@ -534,5 +546,71 @@ export function createMemoryRepository(): Repository {
       }
       return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, d]) => ({ day, ...d }));
     },
+    async ordersByPhone(projectId, phoneKey, limit) {
+      if (!phoneKey) return [];
+      return clone(t.orders.filter((o) => o.projectId === projectId && o.phoneKey === phoneKey).sort((a, b) => +b.createdAt - +a.createdAt).slice(0, limit));
+    },
+
+    async createCourier(input) {
+      const c: Courier = { ...input, id: randomUUID(), active: true, createdAt: now() };
+      t.couriers.push(c);
+      return clone(c);
+    },
+    async listCouriers(projectId) {
+      return clone(t.couriers.filter((c) => c.projectId === projectId).sort((a, b) => +a.createdAt - +b.createdAt));
+    },
+    async updateCourier(id, patch) {
+      const c = t.couriers.find((x) => x.id === id);
+      if (!c) return null;
+      Object.assign(c, patch);
+      return clone(c);
+    },
+    async addRemittance(input) {
+      const r: Remittance = { ...input, id: randomUUID(), createdAt: now() };
+      t.remittances.push(r);
+      return clone(r);
+    },
+    async listRemittances(projectId, courierId) {
+      return clone(t.remittances.filter((r) => r.projectId === projectId && (!courierId || r.courierId === courierId)).sort((a, b) => +b.createdAt - +a.createdAt));
+    },
+
+    async savePushSubscription(input) {
+      t.push = t.push.filter((p) => p.endpoint !== input.endpoint);
+      t.push.push({ ...input, id: randomUUID(), createdAt: now() });
+    },
+    async deletePushSubscription(endpoint) {
+      t.push = t.push.filter((p) => p.endpoint !== endpoint);
+    },
+    async listPushSubscriptions(userIds) {
+      return clone(t.push.filter((p) => userIds.includes(p.userId)));
+    },
+
+    async markOnboarding(userId, kind) {
+      if (t.onboarding.some((o) => o.userId === userId && o.kind === kind)) return false;
+      t.onboarding.push({ userId, kind, sentAt: now() });
+      return true;
+    },
+    async onboardingKinds(userId) {
+      return t.onboarding.filter((o) => o.userId === userId).map((o) => o.kind);
+    },
+    async deleteOnboarding(userId, kind) {
+      t.onboarding = t.onboarding.filter((o) => !(o.userId === userId && o.kind === kind));
+    },
+    async listRecentUsers(since, limit) {
+      return clone(t.users.filter((u) => u.createdAt >= since).sort((a, b) => +a.createdAt - +b.createdAt).slice(0, limit));
+    },
+
+    async platformSecret(name, create) {
+      if (!t.secrets.has(name)) t.secrets.set(name, create());
+      return t.secrets.get(name)!;
+    },
   };
+}
+
+/** Ordre de la file de confirmation : rappels dus d'abord, puis jamais appelées, puis injoignables. */
+function queueKey(o: Order): string {
+  const c = o.confirmation ?? {};
+  if (c.outcome === "callback" && c.callbackAt) return `0${c.callbackAt}`;
+  if (!c.attempts) return "1";
+  return `2${String(c.attempts).padStart(3, "0")}`;
 }

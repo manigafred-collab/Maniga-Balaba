@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { ActionButton, DeleteAccount, PasswordForm } from "@/components/dashboard/actions";
 import { Badge, Card } from "@/components/ui";
+import { PushToggle } from "@/components/dashboard/PushToggle";
+import { TipsToggle } from "@/components/dashboard/TipsToggle";
 import { appContext } from "@/server/context";
+import { tipsEmailsEnabled } from "@/server/services/onboarding";
 
 export const metadata: Metadata = { title: "Paramètres" };
 
@@ -23,6 +26,12 @@ export default async function SettingsPage() {
           <dd>{workspace.name}</dd>
         </dl>
         {!user.emailVerifiedAt && <ActionButton url="/api/auth/resend" label="Renvoyer le lien de confirmation" done="Lien envoyé. Pensez à vérifier les indésirables." />}
+      </Card>
+      <Card className="flex flex-col gap-3 p-6">
+        <h2 className="text-lg font-semibold">Notifications</h2>
+        <p className="text-sm text-muted">Recevez une alerte sur ce téléphone ou cet ordinateur à chaque nouvelle commande. À activer sur chaque appareil.</p>
+        <PushToggle />
+        <TipsToggle initial={await tipsEmailsEnabled(user)} />
       </Card>
       <Card className="flex flex-col gap-4 p-6">
         <h2 className="text-lg font-semibold">Mot de passe</h2>

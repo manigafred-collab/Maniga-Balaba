@@ -3,18 +3,20 @@ import { z } from "zod";
 import { PLATFORM } from "@/config/platform";
 import { dayIn, formatMoney, type CountryCode } from "@/commerce/money";
 import { buildItems, discountFor, PricingError, shippingFor, totals } from "@/commerce/pricing";
-import { publicOrderSchema, type StoreSettings } from "@/commerce/settings";
+import { phoneKey, publicOrderSchema, type StoreSettings } from "@/commerce/settings";
 import { CONFIRMED_OR_LATER, ORDER_STATUS_LABELS, RELEASED } from "@/commerce/status";
 import { HttpError } from "@/lib/http";
 import { enforceRateLimit, rateLimit } from "@/lib/rate-limit";
 import { requireProject } from "@/server/auth/guard";
 import { sendMail } from "@/server/auth/mailer";
 import { getRepo } from "@/server/db";
+import type { NewOrder } from "@/server/db/repo";
 import { ORDER_STATUSES, type Order, type OrderCustomer, type OrderStatus, type Project, type User } from "@/server/db/types";
 import { sendMetaPurchase, type BrowserContext } from "@/server/integrations/meta";
 import { postToSheet, sheetRow } from "@/server/integrations/sheets";
 import { audit } from "./audit";
-import { metaCapiToken, storeSettings } from "./store";
+import { notifyWorkspace } from "./push";
+import { metaCapiToken, storeSettings, updateStoreSettings } from "./store";
 
 // Commandes : passées par les visiteurs d'un site publié (paiement à la
 // livraison) ou saisies à la main par la boutique. Les montants sont toujours
@@ -67,7 +69,7 @@ async function liveProject(projectId: string): Promise<Project> {
 
 interface Draft {
   settings: StoreSettings;
-  order: Omit<Order, "id" | "number" | "createdAt" | "updatedAt">;
+  order: NewOrder;
   effects: { stock: { productId: string; quantity: number }[]; discountId: string | null };
 }
 
@@ -118,6 +120,8 @@ async function draftOrder(
       paid: false,
       history: [{ status: "pending", at: now, by }],
       eventId: randomUUID(),
+      phoneKey: phoneKey(input.customer.phone),
+      flags: [],
     },
     effects: { stock: items.map((i) => ({ productId: i.productId, quantity: i.quantity })), discountId },
   };
@@ -149,7 +153,12 @@ export async function placePublicOrder(projectId: string, raw: unknown, ctx: { i
   const project = await liveProject(projectId);
   const settings = await storeSettings(project.id);
   const customer = readCustomer(settings, input.fields);
+  const key = phoneKey(customer.phone);
+  if (key && settings.protection.blockedPhones.includes(key)) {
+    throw new HttpError(403, "Nous ne pouvons pas enregistrer cette commande en ligne. Contactez directement la boutique.");
+  }
   const draft = await draftOrder(project, { items: input.items, customer, discountCode: settings.orderForm.discountField ? input.discountCode : "" }, "site", null);
+  if (settings.protection.flagDuplicates && (await isDuplicate(project.id, key, draft.order.items.map((i) => i.productId)))) draft.order.flags = ["doublon"];
   const order = await save(draft);
   const browser: BrowserContext = { ip: ctx.ip, userAgent: ctx.userAgent.slice(0, 400), fbp: input.fbp, fbc: input.fbc, pageUrl: input.page };
   ctx.defer(() => afterOrder(project, order, draft.settings, browser));
@@ -162,6 +171,16 @@ export async function placePublicOrder(projectId: string, raw: unknown, ctx: { i
     // Le pixel du navigateur n'envoie l'achat que si la boutique le compte à la commande.
     trackPurchase: settings.pixels.metaPurchaseOn === "order",
   };
+}
+
+/** Même numéro et même produit dans une commande non annulée de moins de 24 h. */
+async function isDuplicate(projectId: string, key: string, productIds: string[]): Promise<boolean> {
+  if (!key) return false;
+  const repo = await getRepo();
+  const since = Date.now() - 86_400_000;
+  return (await repo.ordersByPhone(projectId, key, 10)).some(
+    (o) => +o.createdAt >= since && !RELEASED.has(o.status) && o.items.some((i) => productIds.includes(i.productId)),
+  );
 }
 
 /** Vérifie un code promo saisi dans le formulaire (affichage du total avant envoi). */
@@ -189,6 +208,14 @@ async function afterOrder(project: Project, order: Order, settings: StoreSetting
     tasks.push(postToSheet(settings.integrations.sheetsWebhookUrl, { type: "commande", commande: sheetRow(order, project.name) }));
   }
   if (settings.pixels.metaPurchaseOn === "order" && order.source === "site") tasks.push(sendPurchase(project, order, settings, browser));
+  tasks.push(
+    notifyWorkspace(project.workspaceId, {
+      title: `Nouvelle commande n° ${order.number}`,
+      body: `${order.customer.name} · ${order.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")} · ${formatMoney(order.total, order.currency)}`,
+      url: `/app/boutique/${project.id}/commandes?n=${order.number}`,
+      tag: `commande-${order.id}`,
+    }),
+  );
   await Promise.allSettled(tasks);
 }
 
@@ -243,7 +270,8 @@ export const orderFilterSchema = z.object({
 export async function listOrdersForUser(user: User, projectId: string, filter: z.infer<typeof orderFilterSchema>, pageSize = 25) {
   const { project } = await requireProject(projectId, user.id, "viewer");
   const repo = await getRepo();
-  const result = await repo.listOrders(project.id, { status: filter.status, query: filter.query, limit: pageSize, offset: (filter.page - 1) * pageSize });
+  // « Nouvelles » : ordre de la file de confirmation (rappels dus, jamais appelées, injoignables).
+  const result = await repo.listOrders(project.id, { status: filter.status, query: filter.query, queue: filter.status === "pending", limit: pageSize, offset: (filter.page - 1) * pageSize });
   return { ...result, page: filter.page, pageSize };
 }
 
@@ -437,6 +465,9 @@ export async function salesDashboard(user: User, projectId: string, days: number
     byStatus,
     byDay: [...byDay.values()],
     topProducts: [...products.values()].sort((a, b) => b.amount - a.amount).slice(0, 5),
+    team: teamConfirmations(inRange, await repo.listMembers(project.workspaceId)),
+    toConfirm: inRange.filter((o) => o.status === "pending").length,
+    duplicates: inRange.filter((o) => o.flags?.includes("doublon")).length,
   };
 }
 
@@ -458,4 +489,124 @@ export async function recordVisit(projectId: string, ctx: { ip: string; userAgen
   const salt = process.env.VISIT_SALT || process.env.DATA_ENCRYPTION_KEY || "batik";
   const hash = createHash("sha256").update(`${salt}|${project.id}|${day}|${ctx.ip}|${ctx.userAgent}`).digest("base64url").slice(0, 22);
   await repo.recordVisit(project.id, day, hash);
+}
+
+// ---------------------------------------------------------------- confirmation
+
+const callSchema = z.object({
+  outcome: z.enum(["unreachable", "callback"]),
+  callbackAt: z.string().datetime({ offset: true }).nullable().default(null),
+  note: z.string().trim().max(500).default(""),
+});
+
+/** Appel sans confirmation : injoignable, ou à rappeler à une heure donnée. */
+export async function recordCall(user: User, projectId: string, orderId: string, input: unknown): Promise<Order> {
+  const { project } = await requireProject(projectId, user.id, "editor");
+  const order = await orderOf(project, orderId);
+  const parsed = callSchema.safeParse(input);
+  if (!parsed.success) throw new HttpError(400, "Appel invalide.");
+  const now = new Date().toISOString();
+  const c = order.confirmation ?? {};
+  const confirmation = { attempts: (c.attempts ?? 0) + 1, lastAttemptAt: now, outcome: parsed.data.outcome, callbackAt: parsed.data.outcome === "callback" ? parsed.data.callbackAt : null };
+  const label = parsed.data.outcome === "unreachable" ? "Injoignable" : "À rappeler";
+  const notes = [...order.notes, { at: now, by: user.id, text: parsed.data.note ? `${label} — ${parsed.data.note}` : label }].slice(-50);
+  const repo = await getRepo();
+  return (await repo.updateOrder(order.id, { confirmation, notes, ...(order.assignee ? {} : { assignee: user.id }) }))!;
+}
+
+export async function addOrderNote(user: User, projectId: string, orderId: string, text: string): Promise<Order> {
+  const { project } = await requireProject(projectId, user.id, "editor");
+  const order = await orderOf(project, orderId);
+  const clean = text.trim().slice(0, 500);
+  if (!clean) throw new HttpError(400, "Note vide.");
+  const repo = await getRepo();
+  return (await repo.updateOrder(order.id, { notes: [...order.notes, { at: new Date().toISOString(), by: user.id, text: clean }].slice(-50) }))!;
+}
+
+/** Confie la commande à un membre de l'équipe (éditeur ou propriétaire). */
+export async function assignOrders(user: User, projectId: string, orderIds: string[], assignee: string | null): Promise<number> {
+  const { project } = await requireProject(projectId, user.id, "editor");
+  const repo = await getRepo();
+  if (assignee) {
+    const member = await repo.getMembership(project.workspaceId, assignee);
+    if (!member || member.role === "viewer") throw new HttpError(400, "Cette personne ne peut pas traiter les commandes.");
+  }
+  let count = 0;
+  for (const id of orderIds.slice(0, 500)) {
+    const order = await orderOf(project, id);
+    await repo.updateOrder(order.id, { assignee });
+    count++;
+  }
+  return count;
+}
+
+/** Livreur d'une ou plusieurs commandes. */
+export async function setOrdersCourier(user: User, projectId: string, orderIds: string[], courierId: string | null): Promise<number> {
+  const { project } = await requireProject(projectId, user.id, "editor");
+  const repo = await getRepo();
+  if (courierId && !(await repo.listCouriers(project.id)).some((c) => c.id === courierId && c.active)) throw new HttpError(404, "Livreur introuvable.");
+  let count = 0;
+  for (const id of orderIds.slice(0, 500)) {
+    const order = await orderOf(project, id);
+    await repo.updateOrder(order.id, { courierId });
+    count++;
+  }
+  return count;
+}
+
+export async function setOrdersStatus(user: User, projectId: string, orderIds: string[], status: OrderStatus, defer: Defer): Promise<number> {
+  let count = 0;
+  for (const id of orderIds.slice(0, 500)) {
+    await setOrderStatus(user, projectId, id, status, defer);
+    count++;
+  }
+  return count;
+}
+
+/** Historique du client (même numéro) : commandes livrées, refusées, en cours. */
+export async function customerHistory(user: User, projectId: string, orderId: string) {
+  const { project } = await requireProject(projectId, user.id, "viewer");
+  const order = await orderOf(project, orderId);
+  const repo = await getRepo();
+  const others = (await repo.ordersByPhone(project.id, order.phoneKey, 100)).filter((o) => o.id !== order.id);
+  const settings = await storeSettings(project.id);
+  return {
+    total: others.length,
+    delivered: others.filter((o) => o.status === "delivered").length,
+    refused: others.filter((o) => o.status === "cancelled" || o.status === "returned").length,
+    open: others.filter((o) => !RELEASED.has(o.status) && o.status !== "delivered").length,
+    blocked: Boolean(order.phoneKey) && settings.protection.blockedPhones.includes(order.phoneKey),
+    recent: others.slice(0, 5).map((o) => ({ id: o.id, number: o.number, status: o.status, total: o.total, createdAt: o.createdAt })),
+  };
+}
+
+/** Bloque ou débloque le numéro d'une commande (les prochaines commandes en ligne de ce numéro sont refusées). */
+export async function setPhoneBlocked(user: User, projectId: string, orderId: string, blocked: boolean): Promise<boolean> {
+  const { project } = await requireProject(projectId, user.id, "editor");
+  const order = await orderOf(project, orderId);
+  if (!order.phoneKey) throw new HttpError(400, "Numéro absent.");
+  const settings = await storeSettings(project.id);
+  const list = new Set(settings.protection.blockedPhones);
+  if (blocked) list.add(order.phoneKey);
+  else list.delete(order.phoneKey);
+  await updateStoreSettings(user, project.id, { ...settings, protection: { ...settings.protection, blockedPhones: [...list] } });
+  return blocked;
+}
+
+/** Confirmations et annulations par membre de l'équipe sur la période. */
+export function teamConfirmations(orders: Order[], members: { userId: string; name: string }[]) {
+  const stats = new Map(members.map((m) => [m.userId, { userId: m.userId, name: m.name, confirmed: 0, cancelled: 0, calls: 0 }]));
+  for (const o of orders) {
+    for (const h of o.history) {
+      const s = h.by ? stats.get(h.by) : undefined;
+      if (!s) continue;
+      if (h.status === "confirmed") s.confirmed++;
+      if (h.status === "cancelled") s.cancelled++;
+    }
+    for (const n of o.notes) {
+      const s = n.by ? stats.get(n.by) : undefined;
+      if (s && /^(Injoignable|À rappeler)/.test(n.text)) s.calls++;
+    }
+  }
+  return [...stats.values()].filter((s) => s.confirmed + s.cancelled + s.calls > 0);
 }

@@ -64,8 +64,19 @@ test("de la fiche produit à la commande traitée", async ({ page, request, brow
   // Traitement par la boutique
   await page.goto(`/app/boutique/${projectId}/commandes`);
   await page.getByRole("button", { name: /n° 1/ }).click();
-  await page.getByRole("button", { name: "Confirmer" }).click();
+  await page.getByRole("button", { name: "Injoignable" }).click();
+  await expect(page.getByText("Injoignable ×1")).toBeVisible();
+  await page.getByRole("button", { name: "Confirmer", exact: true }).click();
   await expect(page.getByRole("button", { name: "Marquer expédiée" })).toBeVisible();
+
+  // Livreur, feuille de route
+  await page.goto(`/app/boutique/${projectId}/livraisons`);
+  await page.getByLabel("Nom du livreur").fill("Yao");
+  await page.getByRole("button", { name: "Ajouter le livreur" }).click();
+  await expect(page.getByRole("cell", { name: /Yao/ })).toBeVisible();
+  await page.goto(`/app/impression/${projectId}?type=feuille&statut=confirmed`);
+  await expect(page.getByRole("heading", { name: /Feuille de route/ })).toBeVisible();
+  await expect(page.getByText("Awa Koné")).toBeVisible();
 
   // Stock décrémenté, export CSV disponible
   const products = await (await page.request.get(`/api/boutique/${projectId}/products`)).json();

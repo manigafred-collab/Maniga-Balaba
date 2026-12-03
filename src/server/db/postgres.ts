@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import type { SiteConfig } from "@/site/schema";
 import type { Repository } from "./repo";
-import type { AICall, CreditEntry, DiscountCode, GenerationJob, Invitation, Order, Product, Project, ProjectVersion, Publication, Store, User } from "./types";
+import type { AICall, Courier, CreditEntry, DiscountCode, GenerationJob, Invitation, Order, Product, Project, ProjectVersion, Publication, PushSubscriptionRecord, Remittance, Store, User } from "./types";
 
 // Implémentation PostgreSQL (Supabase ou toute base PostgreSQL 15+).
 // Les noms de colonnes snake_case sont convertis en camelCase à la lecture.
@@ -495,10 +495,11 @@ export function createPostgresRepository(url: string, options: { max?: number } 
           on conflict (project_id) do update set order_seq = stores.order_seq + 1 returning order_seq`;
         const [order] = await tx<Order[]>`
           insert into orders (id, project_id, workspace_id, number, status, customer, items, subtotal, shipping, discount, total, currency,
-            discount_code, source, paid, history, event_id)
+            discount_code, source, paid, history, event_id, phone_key, confirmation, notes, flags, assignee, courier_id)
           values (${randomUUID()}, ${input.projectId}, ${input.workspaceId}, ${seq.orderSeq}, ${input.status}, ${json(input.customer)}, ${json(input.items)},
             ${input.subtotal}, ${input.shipping}, ${input.discount}, ${input.total}, ${input.currency}, ${input.discountCode}, ${input.source},
-            ${input.paid}, ${json(input.history)}, ${input.eventId})
+            ${input.paid}, ${json(input.history)}, ${input.eventId}, ${input.phoneKey}, ${json(input.confirmation ?? {})}, ${json(input.notes ?? [])},
+            ${json(input.flags)}, ${input.assignee ?? null}, ${input.courierId ?? null})
           returning *`;
         return order;
       })) as unknown as Order;
@@ -516,7 +517,16 @@ export function createPostgresRepository(url: string, options: { max?: number } 
           ${q.since ? sql`and created_at >= ${q.since}` : sql``}
           ${q.until ? sql`and created_at < ${q.until}` : sql``}
           ${needle ? sql`and (number::text = ${needle} or customer->>'name' ilike ${like} or customer->>'phone' ilike ${like} or customer->>'city' ilike ${like})` : sql``}
-        order by created_at desc limit ${q.limit} offset ${q.offset}`;
+          ${q.courierId ? sql`and courier_id = ${q.courierId}` : sql``}
+          ${q.ids ? sql`and id = any(${q.ids}::uuid[])` : sql``}
+          ${q.queue ? sql`and status = 'pending'` : sql``}
+        order by ${
+          q.queue
+            ? sql`case when confirmation->>'outcome' = 'callback' and confirmation->>'callbackAt' is not null then '0' || (confirmation->>'callbackAt')
+                       when coalesce((confirmation->>'attempts')::int, 0) = 0 then '1'
+                       else '2' || lpad(confirmation->>'attempts', 3, '0') end, created_at`
+            : sql`created_at desc`
+        } limit ${q.limit} offset ${q.offset}`;
       const total = rows.length ? Number(rows[0].fullCount) : 0;
       return { orders: rows.map(({ fullCount: _c, ...o }) => o as Order), total };
     },
@@ -526,6 +536,11 @@ export function createPostgresRepository(url: string, options: { max?: number } 
       if (patch.paid !== undefined) set.paid = patch.paid;
       if (patch.customer !== undefined) set.customer = json(patch.customer);
       if (patch.history !== undefined) set.history = json(patch.history);
+      if (patch.confirmation !== undefined) set.confirmation = json(patch.confirmation);
+      if (patch.notes !== undefined) set.notes = json(patch.notes);
+      if (patch.flags !== undefined) set.flags = json(patch.flags);
+      if (patch.assignee !== undefined) set.assignee = patch.assignee;
+      if (patch.courierId !== undefined) set.courier_id = patch.courierId;
       if (!Object.keys(set).length) return one(await sql<Order[]>`select * from orders where id = ${id}`);
       return one(await sql<Order[]>`update orders set ${sql(set as Record<string, postgres.SerializableParameter>)}, updated_at = now() where id = ${id} returning *`);
     },
@@ -577,6 +592,71 @@ export function createPostgresRepository(url: string, options: { max?: number } 
         select to_char(day, 'YYYY-MM-DD') as day, count(*)::int as visitors, sum(views)::int as views
         from site_visits where project_id = ${projectId} and day >= ${sinceDay}::date
         group by day order by day`;
+    },
+    async ordersByPhone(projectId, phoneKey, limit) {
+      if (!phoneKey) return [];
+      return sql<Order[]>`select * from orders where project_id = ${projectId} and phone_key = ${phoneKey} order by created_at desc limit ${limit}`;
+    },
+
+    async createCourier(input) {
+      const rows = await sql<Courier[]>`
+        insert into couriers (id, project_id, name, phone) values (${randomUUID()}, ${input.projectId}, ${input.name}, ${input.phone}) returning *`;
+      return rows[0];
+    },
+    async listCouriers(projectId) {
+      return sql<Courier[]>`select * from couriers where project_id = ${projectId} order by created_at`;
+    },
+    async updateCourier(id, patch) {
+      const set: Record<string, unknown> = {};
+      if (patch.name !== undefined) set.name = patch.name;
+      if (patch.phone !== undefined) set.phone = patch.phone;
+      if (patch.active !== undefined) set.active = patch.active;
+      if (!Object.keys(set).length) return one(await sql<Courier[]>`select * from couriers where id = ${id}`);
+      return one(await sql<Courier[]>`update couriers set ${sql(set as Record<string, postgres.SerializableParameter>)} where id = ${id} returning *`);
+    },
+    async addRemittance(input) {
+      const rows = await sql<Remittance[]>`
+        insert into courier_remittances (id, project_id, courier_id, amount, note, created_by)
+        values (${randomUUID()}, ${input.projectId}, ${input.courierId}, ${input.amount}, ${input.note}, ${input.createdBy}) returning *`;
+      return rows[0];
+    },
+    async listRemittances(projectId, courierId) {
+      return sql<Remittance[]>`
+        select * from courier_remittances where project_id = ${projectId} ${courierId ? sql`and courier_id = ${courierId}` : sql``}
+        order by created_at desc limit 2000`;
+    },
+
+    async savePushSubscription(input) {
+      await sql`
+        insert into push_subscriptions (id, user_id, endpoint, p256dh, auth, user_agent)
+        values (${randomUUID()}, ${input.userId}, ${input.endpoint}, ${input.p256dh}, ${input.auth}, ${input.userAgent})
+        on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent`;
+    },
+    async deletePushSubscription(endpoint) {
+      await sql`delete from push_subscriptions where endpoint = ${endpoint}`;
+    },
+    async listPushSubscriptions(userIds) {
+      if (!userIds.length) return [];
+      return sql<PushSubscriptionRecord[]>`select * from push_subscriptions where user_id = any(${userIds}::uuid[])`;
+    },
+
+    async markOnboarding(userId, kind) {
+      const rows = await sql`insert into onboarding_messages (user_id, kind) values (${userId}, ${kind}) on conflict do nothing returning kind`;
+      return rows.length > 0;
+    },
+    async onboardingKinds(userId) {
+      return (await sql<{ kind: string }[]>`select kind from onboarding_messages where user_id = ${userId}`).map((r) => r.kind);
+    },
+    async deleteOnboarding(userId, kind) {
+      await sql`delete from onboarding_messages where user_id = ${userId} and kind = ${kind}`;
+    },
+    async listRecentUsers(since, limit) {
+      return sql<User[]>`select * from users where created_at >= ${since} and not disabled order by created_at limit ${limit}`;
+    },
+
+    async platformSecret(name, create) {
+      await sql`insert into platform_secrets (name, value) values (${name}, ${create()}) on conflict (name) do nothing`;
+      return (await sql<{ value: string }[]>`select value from platform_secrets where name = ${name}`)[0].value;
     },
   };
 }

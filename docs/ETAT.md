@@ -4,6 +4,8 @@ Ce document distingue ce qui **fonctionne et a été vérifié**, ce qui **fonct
 
 ## 1. Vérifications réellement exécutées
 
+**Confirmation, anti-fraude, livraison, notifications, premiers pas** — branche `livraison`, GitHub Actions du 3 décembre 2026 (exécution 47204364891) : **toutes les étapes réussies** — 127 tests unitaires (dont chiffrement Web Push vérifié par déchiffrement selon la RFC 8291 et signature VAPID), 36 tests PostgreSQL (dont ordre de la file d'appels, doublons, numéros bloqués, soldes des livreurs, conseils envoyés une seule fois), 23 tests de bout en bout (dont « Injoignable », confirmation, ajout d'un livreur et feuille de route). Migration `0003` appliquée à la base de production (succès). Non vérifiée en conditions réelles : la réception d'une notification sur un vrai téléphone.
+
 **Boutique, équipe, comptes** — branche `boutique`, GitHub Actions du 3 décembre 2026 (exécution 47179101518, commit `f6db3dc`) : **toutes les étapes réussies**. Next.js 16.5.0, PostgreSQL 16.
 
 | Vérification | Résultat |
@@ -54,6 +56,10 @@ Ces chiffres seront consolidés (P50/P95 sur 30 jours) dans Administration → V
 - **Publication** : sous-domaine, dépublication, remise en ligne d'une version, domaines personnels vérifiés par TXT, métadonnées SEO, Open Graph, JSON-LD limité aux informations fournies, sitemap.xml et robots.txt par site, formulaire de contact avec anti-robot.
 - **Offres et crédits** : quotas par offre (sites, pages, domaines, stockage, mention), registre de crédits idempotent, recharge mensuelle, crédits rendus en cas d'échec, plafond IA journalier global.
 - **Boutique (chaque site)** : produits (photos, variantes, offres par quantité, prix barré, stock, brouillon), création de fiche par l'IA à partir d'une photo ou d'un lien fournisseur (prix jamais inventé, photos du fournisseur importées seulement après confirmation des droits), pages produit `/produit/<adresse>`, section « Produits », commande à la livraison (montants recalculés par le serveur, stock et numérotation atomiques, code promo, livraison offerte, à prix unique ou par zones), suivi des commandes (statuts, historique, appel et message WhatsApp prérempli, saisie manuelle, export CSV protégé contre les formules), tableau de bord (visites sans cookie, commandes, conversion, encaissé, confirmation, livraison, meilleures ventes), codes promo, compte à rebours jusqu'à une date réelle, pixels Meta et TikTok, API Conversions Meta (données hachées, jeton chiffré), Google Sheets par script Apps Script, e-mail à chaque commande.
+- **Confirmation des commandes** : file d'appels (rappels dus d'abord, puis jamais appelées, puis injoignables), « Injoignable », « À rappeler » avec date, notes internes, responsable de chaque commande, actions groupées (confirmer, expédier, attribuer), confirmations par membre dans le tableau de bord.
+- **Anti-fraude** : doublons signalés (même numéro, même produit, moins de 24 h), historique du client (commandes livrées et refusées), numéros bloqués (commandes en ligne refusées).
+- **Livraison** : livreurs, attribution des commandes, bordereaux à coller sur les colis et feuille de route imprimables, argent encaissé, versements et reste dû par livreur.
+- **Notifications** : alerte sur téléphone ou ordinateur à chaque commande (Web Push, clés créées par la plateforme ; sur iPhone, après ajout à l'écran d'accueil). Premiers pas affichés dans l'espace client et trois conseils par e-mail au plus (tâche quotidienne, désactivable dans Paramètres).
 - **Équipe** : invitations par lien réservé à une adresse e-mail (7 jours), rôles éditeur/lecteur, retrait, départ, changement d'espace de travail ; nombre de membres limité par offre.
 - **Compte** : connexion avec Google (si configurée), vérification anti-robots Turnstile à l'inscription (si configurée), suppression du compte en libre-service ; espace client installable sur téléphone (manifeste et icônes).
 - **Paiement par carte** : Stripe Checkout, activation **uniquement** sur notification signée vérifiée côté serveur, idempotente.
@@ -91,7 +97,7 @@ L'interface et l'administration affichent un bandeau lorsque l'un de ces service
 | Livreurs (LivreurBI…) | nécessite la documentation de leur API et un compte |
 | Bibliothèque de publicités | non reproduite (conditions d'utilisation de Meta) |
 | Bandeau de consentement aux cookies des pixels | à ajouter si des visiteurs européens sont visés (RGPD) |
-| Notifications push sur téléphone | l'espace client s'installe, mais n'envoie pas encore de notifications push (e-mail seulement) |
+| Relances par WhatsApp | conseils d'accueil par e-mail seulement (WhatsApp exige l'API WhatsApp Business et un compte Meta) |
 | Limiteur de débit partagé entre plusieurs serveurs | en mémoire par instance |
 | Fichier de verrouillage des dépendances (`package-lock.json`) | absent : chaque installation prend les dernières versions compatibles (la CI a installé Next.js 16.5.0). Le fichier généré par la CI figure dans ses rapports téléchargeables ; à ajouter au dépôt pour figer les versions |
 | Interface de la plateforme en anglais | sites générés en français ou en anglais ; plateforme en français |

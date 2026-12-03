@@ -27,7 +27,7 @@ export default async function DashboardPage({ params, searchParams }: { params: 
     { label: "Commandes", value: String(d.orders), hint: `Conversion : ${pct(d.conversionRate)}` },
     { label: "Encaissé (livrées)", value: money(d.revenue), hint: `En cours : ${money(d.pipeline)}` },
     { label: "Panier moyen", value: d.averageOrder ? money(d.averageOrder) : "—", hint: "Hors annulées et retournées" },
-    { label: "Taux de confirmation", value: pct(d.confirmationRate), hint: "Commandes confirmées / reçues" },
+    { label: "Taux de confirmation", value: pct(d.confirmationRate), hint: `${d.toConfirm} à confirmer${d.duplicates ? ` · ${d.duplicates} doublon${d.duplicates > 1 ? "s" : ""} signalé${d.duplicates > 1 ? "s" : ""}` : ""}` },
     { label: "Taux de livraison", value: pct(d.deliveryRate), hint: "Livrées / confirmées" },
   ];
 
@@ -91,6 +91,33 @@ export default async function DashboardPage({ params, searchParams }: { params: 
           )}
         </Card>
       </div>
+      {d.team.length > 0 && (
+        <Card className="flex flex-col gap-3 p-4">
+          <h2 className="font-semibold">Confirmation par membre de l&apos;équipe</h2>
+          <table className="w-full text-left text-sm">
+            <thead className="text-muted">
+              <tr className="border-b border-line">
+                <th className="py-2 font-semibold">Membre</th>
+                <th className="py-2 text-right font-semibold">Appels sans réponse</th>
+                <th className="py-2 text-right font-semibold">Confirmées</th>
+                <th className="py-2 text-right font-semibold">Annulées</th>
+                <th className="py-2 text-right font-semibold">Taux</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.team.map((t) => (
+                <tr key={t.userId} className="border-b border-line">
+                  <td className="py-2">{t.name}</td>
+                  <td className="py-2 text-right">{t.calls}</td>
+                  <td className="py-2 text-right">{t.confirmed}</td>
+                  <td className="py-2 text-right">{t.cancelled}</td>
+                  <td className="py-2 text-right">{pct(t.confirmed + t.cancelled ? t.confirmed / (t.confirmed + t.cancelled) : null)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
       <p className="text-xs text-muted">
         Visiteurs : comptés une fois par jour et par appareil, sans cookie ni adresse IP conservée ; les robots sont exclus. Montants en {d.currency}.
       </p>
