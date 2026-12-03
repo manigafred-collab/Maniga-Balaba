@@ -25,7 +25,7 @@ export default async function AdminHome() {
     ["Générations (30 j)", `${stats.succeeded} réussies / ${stats.total}`, `Taux de réussite ${pct(stats.successRate)}`],
     ["Premier aperçu P50 / P95", `${s(stats.firstPreviewP50)} / ${s(stats.firstPreviewP95)}`],
     ["Site complet P50 / P95", `${s(stats.completeP50)} / ${s(stats.completeP95)}`, `Sous 120 s : ${pct(stats.under120s)} · simulées : ${pct(stats.simulatedShare)}`],
-    ["Coût moyen d'une génération", stats.avgCostUsd === null ? "non calculé" : `${stats.avgCostUsd.toFixed(4)} $`, "Calculé si AI_PRICING est renseigné"],
+    ["Coût moyen d'une génération", stats.succeeded === 0 ? "—" : stats.avgCostUsd === null ? "non calculé" : `${stats.avgCostUsd.toFixed(4)} $`, stats.succeeded === 0 ? "Aucune génération pour l'instant" : "Calculé si AI_PRICING est renseigné"],
     ["IA aujourd'hui (UTC)", `${today.calls} appels · ${today.costUsd.toFixed(2)} $`, `Plafonds : ${limits.dailyCalls ?? "aucun"} appels, ${limits.dailyUsd === null ? "aucun" : `${limits.dailyUsd} $`}`],
   ];
   return (

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SECTOR_IDS } from "@/site/constants";
+import { isSafeImageSrc } from "@/site/schema";
 import { assertSameOrigin, handle, HttpError, parseJson } from "@/lib/http";
 import { primaryWorkspace, requireUser } from "@/server/auth/guard";
 import { generateSite } from "@/server/services/generation";
@@ -11,7 +12,8 @@ const schema = z.object({
   sector: z.enum(SECTOR_IDS).optional(),
   name: z.string().trim().max(80).optional(),
   style: z.enum(["minimal", "premium"]).optional(),
-  logo: z.object({ src: z.string().startsWith("/uploads/").max(300), alt: z.string().max(200) }).optional(),
+  // Logo envoyé au préalable : stockage local (/uploads/…) ou Supabase (https://…).
+  logo: z.object({ src: z.string().max(500).refine(isSafeImageSrc, "Adresse d'image invalide"), alt: z.string().max(200) }).optional(),
 });
 
 /**
