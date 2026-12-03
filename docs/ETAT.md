@@ -18,7 +18,17 @@ Ce document distingue ce qui **fonctionne et a été vérifié**, ce qui **fonct
 
 Ces tests ont révélé puis permis de corriger un défaut réel : l'indicateur d'enregistrement de l'atelier pouvait rester bloqué sur « Enregistrement… » après annuler puis rétablir.
 
-**Non mesuré à ce jour** : le temps de génération avec une vraie IA (voir docs/PERFORMANCE.md pour le protocole).
+**Premières mesures en production** (3 décembre 2026, https://maniga-balaba.vercel.app, Anthropic : claude-haiku-5-5 pour l'analyse, claude-sonnet-5-5 pour la rédaction, **une seule génération** — ce n'est pas encore une statistique P50/P95) :
+
+| Mesure | Valeur |
+| --- | --- |
+| Premier aperçu (côté serveur) | 0,0 s (le squelette n'attend pas l'IA) |
+| Site complet (3 pages rédigées) | **12,3 s** |
+| Appels IA | 3 (rédaction), 7 749 jetons, 0 secours, 0 erreur |
+| Coût | 0,040 $ |
+| Modification par l'assistant (« Mets les couleurs prune, doré et rose poudré ») | réussie, IA réelle |
+
+Ces chiffres seront consolidés (P50/P95 sur 30 jours) dans Administration → Vue d'ensemble au fil des générations.
 
 ## 2. Fonctionnel (code complet, testé comme indiqué ci-dessus)
 
@@ -50,7 +60,7 @@ L'interface et l'administration affichent un bandeau lorsque l'un de ces service
 | Élément | Situation |
 | --- | --- |
 | **Mobile Money** (Orange Money, MTN, Wave…) | interface prévue dans `payments.ts`, aucun prestataire branché (choix de l'agrégateur et compte marchand nécessaires) |
-| **Stockage des images en production** | branché sur Supabase Storage (testé avec un faux serveur), **pas encore essayé sur un vrai projet Supabase** |
+| **Stockage des images en production** | branché sur Supabase Storage (testé avec un faux serveur) ; essai réel en cours sur la boutique de test |
 | **Certificats des domaines personnels** | vérification DNS faite ; l'ajout du domaine chez l'hébergeur (et donc le HTTPS) reste manuel |
 | **Moteur avancé** (génération plus poussée, sur mesure) | interface seulement (`src/engine/advanced`) |
 | Invitations d'équipe | les rôles propriétaire/éditeur/lecteur existent en base et sont contrôlés, mais aucun écran d'invitation |
@@ -66,4 +76,4 @@ L'interface et l'administration affichent un bandeau lorsque l'un de ces service
 
 - Deux générations lancées exactement en même temps par le même espace peuvent dépasser le solde de crédits d'une génération (vérification puis débit non atomiques). Les limites de débit rendent ce cas rare.
 - L'aperçu d'une ancienne version ne conserve pas la version lorsqu'on navigue entre ses pages (les liens ramènent au brouillon).
-- Le temps de génération avec une vraie IA n'a **pas encore été mesuré** : voir docs/PERFORMANCE.md pour le protocole.
+- Le temps de génération avec une vraie IA n'a été mesuré qu'**une fois** (12,3 s) : le P95 reste à établir sur un nombre suffisant de générations.
