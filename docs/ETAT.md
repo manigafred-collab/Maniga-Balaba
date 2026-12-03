@@ -12,7 +12,8 @@ Ce document distingue ce qui **fonctionne et a été vérifié**, ce qui **fonct
 | Tests d'intégration PostgreSQL 16 | **31 / 31** réussis (dont commandes parallèles : numéros sans doublon, jamais plus vendu que le stock) |
 | Tests de bout en bout | **23 / 23** réussis, dont le parcours boutique : produit créé → livraison réglée → site publié → commande d'un visiteur → confirmation → stock décrémenté → export CSV |
 | Migration `0002_boutique.sql` sur la base de production | appliquée le 3 décembre 2026 à 18 h 56 UTC (workflow « Mise à jour de la base », succès) |
-| Aperçu Vercel de la branche | construit avec succès ; **à valider par le propriétaire avant fusion** |
+| Aperçu Vercel de la branche | construit avec succès ; **validé par le propriétaire** le 3 décembre 2026 (produit avec photo, livraison, section Produits, commande d'un visiteur, traitement) |
+| Envoi d'images vers Supabase Storage en production | **confirmé** par le propriétaire (photo de produit affichée) |
 
 Non vérifiés en conditions réelles (aucun compte de test disponible) : envoi vers Meta (API Conversions), pixels Meta et TikTok dans un navigateur, Google Sheets, connexion Google, Turnstile, création de fiche par l'IA avec une vraie photo.
 
@@ -80,7 +81,6 @@ L'interface et l'administration affichent un bandeau lorsque l'un de ces service
 | Élément | Situation |
 | --- | --- |
 | **Mobile Money** (Orange Money, MTN, Wave…) | interface prévue dans `payments.ts`, aucun prestataire branché (choix de l'agrégateur et compte marchand nécessaires) |
-| **Stockage des images en production** | branché sur Supabase Storage (testé avec un faux serveur) ; essai réel en cours sur la boutique de test |
 | **Certificats des domaines personnels** | vérification DNS faite ; l'ajout du domaine chez l'hébergeur (et donc le HTTPS) reste manuel |
 | **Moteur avancé** (génération plus poussée, sur mesure) | interface seulement (`src/engine/advanced`) |
 | Résiliation d'abonnement en libre-service | via le support ou Stripe ; pas de portail client |
