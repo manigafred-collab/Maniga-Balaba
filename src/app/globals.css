@@ -117,6 +117,8 @@ body {
 .landing {
   background: var(--color-night);
   color: var(--color-frost);
+  /* Halos et lueurs décoratives : jamais de défilement horizontal (clip garde l'en-tête collant). */
+  overflow-x: clip;
 }
 .landing ::selection {
   background: color-mix(in srgb, var(--color-aurora) 55%, transparent);
