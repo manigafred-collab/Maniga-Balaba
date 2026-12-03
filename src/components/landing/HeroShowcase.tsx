@@ -39,7 +39,7 @@ export function HeroShowcase({ previews }: { previews: { label: string; host: st
   }, []);
 
   return (
-    <div className="relative mx-auto w-full max-w-[560px] [perspective:1600px]">
+    <div className="relative mx-auto w-full max-w-[540px] [perspective:1600px]">
       <div aria-hidden="true" className="absolute -inset-10 rounded-full bg-[radial-gradient(circle_at_50%_40%,rgba(124,58,237,0.45),transparent_60%)] blur-2xl" />
       <div ref={stage} className="relative transition-transform duration-300 ease-out [transform-style:preserve-3d] [transform:rotateY(-14deg)_rotateX(8deg)]">
         {previews.map((p, i) => {
@@ -50,7 +50,7 @@ export function HeroShowcase({ previews }: { previews: { label: string; host: st
               aria-hidden={offset !== 0}
               className="absolute inset-x-0 top-0 overflow-hidden rounded-2xl border border-white/15 bg-night-2 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)] transition-all duration-700 ease-out first:relative"
               style={{
-                transform: `translate3d(${offset * 26}px, ${offset * -22}px, ${offset * -90}px)`,
+                transform: `translate3d(${offset * -30}px, ${offset * -24}px, ${offset * -90}px)`,
                 opacity: offset === 0 ? 1 : offset === 1 ? 0.55 : 0.25,
                 zIndex: previews.length - offset,
               }}
@@ -66,7 +66,7 @@ export function HeroShowcase({ previews }: { previews: { label: string; host: st
           );
         })}
       </div>
-      <figcaption className="relative mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-mist">
+      <div className="relative mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-mist">
         <span>Aperçus réels de modèles du générateur :</span>
         {previews.map((p, i) => (
           <button
@@ -79,7 +79,7 @@ export function HeroShowcase({ previews }: { previews: { label: string; host: st
             {p.label}
           </button>
         ))}
-      </figcaption>
+      </div>
     </div>
   );
 }

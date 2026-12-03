@@ -34,7 +34,7 @@ async function captures(page: Page, prefix: string, quality: number) {
   const step = page.viewportSize()!.height - 60;
   let n = 0;
   for (let y = 0; y < height && n < 26; y += step, n++) {
-    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.evaluate((top: number) => window.scrollTo(0, top), y);
     await page.waitForTimeout(700);
     dump(`${prefix}-${String(n).padStart(2, "0")}`, await page.screenshot({ type: "jpeg", quality }));
   }

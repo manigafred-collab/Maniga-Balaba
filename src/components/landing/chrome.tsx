@@ -20,7 +20,7 @@ export function LandingLogo() {
         <span className="rounded-sm bg-white/90" />
         <span className="rounded-sm bg-glow" />
       </span>
-      <span className="font-[family-name:var(--font-grotesk)] text-xl font-bold tracking-tight">{PLATFORM.name}</span>
+      <span className="font-grotesk text-xl font-bold tracking-tight">{PLATFORM.name}</span>
     </Link>
   );
 }

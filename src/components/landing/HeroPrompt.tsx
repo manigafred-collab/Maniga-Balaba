@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 const SUGGESTIONS = [
-  "Restaurant de cuisine ivoirienne à Abidjan, réservation par WhatsApp",
-  "Boutique de sacs et bijoux à Dakar, livraison à domicile",
-  "École privée de la maternelle au collège à Lomé",
-  "Agence immobilière à Douala : vente et location",
+  { label: "Restaurant à Abidjan", text: "Restaurant de cuisine ivoirienne à Abidjan, plats du jour et réservation par WhatsApp." },
+  { label: "Boutique à Dakar", text: "Boutique de sacs et de bijoux à Dakar, livraison à domicile et paiement à la livraison." },
+  { label: "École à Lomé", text: "École privée de la maternelle au collège à Lomé, inscriptions ouvertes pour la rentrée." },
+  { label: "Agence immobilière", text: "Agence immobilière à Douala : vente et location d'appartements et de villas." },
+  { label: "Salon de coiffure", text: "Salon de coiffure et d'esthétique à Cotonou, prise de rendez-vous par WhatsApp." },
 ];
 
 /**
@@ -76,19 +77,21 @@ export function HeroPrompt({ loggedIn, id = "prompt", compact = false }: { logge
         </p>
       )}
       {!compact && (
-        <div className="flex flex-wrap gap-2" aria-label="Exemples de descriptions">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Exemples de descriptions">
+          <span className="text-[13px] text-mist">Essayez :</span>
           {SUGGESTIONS.map((s) => (
             <button
-              key={s}
+              key={s.label}
               type="button"
+              title={s.text}
               onClick={() => {
-                setPrompt(s);
+                setPrompt(s.text);
                 setError(null);
                 area.current?.focus();
               }}
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-left text-[13px] text-mist transition hover:border-glow/50 hover:text-frost"
+              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[13px] text-mist transition hover:border-glow/50 hover:text-frost"
             >
-              {s}
+              {s.label}
             </button>
           ))}
         </div>

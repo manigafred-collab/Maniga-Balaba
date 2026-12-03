@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Police des titres de l'accueil : la variable est posée sur la page d'accueil seulement,
+   donc résolue au niveau de l'élément (inline), pas à la racine. */
+@theme inline {
+  --font-grotesk: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+}
+
 /* Identité de la plateforme (les sites générés ont leurs propres variables). */
 @theme {
   --color-ink: #16151f;
@@ -18,7 +24,6 @@
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-inter), system-ui, sans-serif;
-  --font-grotesk: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
   /* Page d'accueil : bleu nuit, violet IA, cyan lumineux, blanc glacé. */
   --color-night: #0b1020;
   --color-night-2: #111833;
