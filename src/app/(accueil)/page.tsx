@@ -169,14 +169,14 @@ export default async function HomePage() {
       <section className="relative isolate overflow-hidden">
         <div aria-hidden="true" className="mesh -z-10">
           <span className="left-[8%] top-[6%] h-[420px] w-[420px] bg-aurora/60" />
-          <span className="right-[6%] top-[18%] h-[360px] w-[360px] bg-glow/35 [animation-delay:-6s]" />
-          <span className="bottom-[4%] left-[35%] h-[300px] w-[480px] bg-[#4c1d95]/70 [animation-delay:-12s]" />
+          <span className="right-[6%] top-[18%] h-[360px] w-[360px] bg-halo/40 [animation-delay:-6s]" />
+          <span className="bottom-[4%] left-[35%] h-[300px] w-[480px] bg-aurora-deep/70 [animation-delay:-12s]" />
         </div>
         <div aria-hidden="true" className="grid-fade absolute inset-0 -z-10" />
         <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-14 sm:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-28 lg:pt-24">
           <div className="flex flex-col gap-7">
-            <p className="glass inline-flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-sm text-mist">
-              <span className="size-2 rounded-full bg-glow shadow-[0_0_12px_#22d3ee]" />
+            <p className="glass inline-flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-sm text-fg-muted">
+              <span className="size-2 rounded-full bg-halo shadow-[0_0_12px_#22d3ee]" />
               Générateur de sites par IA · 20 secteurs · boutique incluse
             </p>
             <h1 className="font-grotesk text-[2.6rem] font-bold leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[3.4rem] xl:text-[4rem]">
@@ -192,9 +192,9 @@ export default async function HomePage() {
                 </span>
               ))}
             </h1>
-            <p className="max-w-xl text-lg leading-relaxed text-mist sm:text-xl">Créez un site internet professionnel à partir d&apos;une simple description, sans écrire une ligne de code.</p>
+            <p className="max-w-xl text-lg leading-relaxed text-fg-muted sm:text-xl">Créez un site internet professionnel à partir d&apos;une simple description, sans écrire une ligne de code.</p>
             <HeroPrompt loggedIn={loggedIn} />
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-mist">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-fg-muted">
               {["Premier aperçu dès le début de la génération", "Gratuit pour commencer, sans carte bancaire", "Modifiable en un clic"].map((t) => (
                 <li key={t} className="flex items-center gap-2">
                   <Check aria-hidden="true" className="size-4 text-glow" />
@@ -216,22 +216,22 @@ export default async function HomePage() {
               }))}
             />
           </div>
-          <div className="float-slow overflow-hidden rounded-2xl border border-white/15 shadow-2xl lg:hidden">
+          <div className="float-slow overflow-hidden rounded-2xl border border-fg/15 shadow-2xl lg:hidden">
             <ScaledFrame ratio={0.7} initialScale={0.28}>
               <Preview site={heroSites[0]} />
             </ScaledFrame>
-            <p className="bg-night-2 px-3 py-2 text-center text-xs text-mist">Aperçu réel d&apos;un modèle du générateur</p>
+            <p className="bg-surface-2 px-3 py-2 text-center text-xs text-fg-muted">Aperçu réel d&apos;un modèle du générateur</p>
           </div>
         </div>
       </section>
 
       {/* ------------------------------------------------------------ 2. démonstration */}
-      <section id="demo" className="relative scroll-mt-20 border-t border-white/5 bg-night-2/60 py-16 sm:py-24">
+      <section id="demo" className="relative scroll-mt-20 border-t border-fg/5 bg-surface-2/60 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-5">
           <Reveal className="mb-12 max-w-2xl">
             <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Démonstration</p>
             <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">D&apos;une phrase à un site, sous vos yeux.</h2>
-            <p className="mt-4 text-lg text-mist">
+            <p className="mt-4 text-lg text-fg-muted">
               Choisissez un exemple. L&apos;aperçu affiché est celui que le moteur produit réellement pour cette description, avant que l&apos;IA ne rédige les textes.
             </p>
           </Reveal>
@@ -256,11 +256,11 @@ export default async function HomePage() {
               ["Personnalisez et publiez", "Cliquez pour modifier, demandez à l'assistant, puis mettez en ligne en un clic."],
             ].map(([title, text], i) => (
               <Reveal as="li" key={title} delay={i * 120} className="relative flex flex-col gap-4">
-                <span className="relative z-10 flex size-14 items-center justify-center rounded-2xl border border-white/15 bg-night font-grotesk text-xl font-bold shadow-[0_0_30px_-5px_rgba(124,58,237,0.7)]">
+                <span className="relative z-10 flex size-14 items-center justify-center rounded-2xl border border-fg/15 bg-surface font-grotesk text-xl font-bold shadow-[0_0_30px_-5px_rgba(124,58,237,0.7)]">
                   <span className="text-gradient">0{i + 1}</span>
                 </span>
                 <h3 className="text-xl font-semibold">{title}</h3>
-                <p className="leading-relaxed text-mist">{text}</p>
+                <p className="leading-relaxed text-fg-muted">{text}</p>
               </Reveal>
             ))}
           </ol>
@@ -268,15 +268,15 @@ export default async function HomePage() {
       </section>
 
       {/* ------------------------------------------------------------ 4. galerie */}
-      <section className="cv-auto border-t border-white/5 bg-night-2/60 py-16 sm:py-24">
+      <section className="cv-auto border-t border-fg/5 bg-surface-2/60 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-5">
           <Reveal className="mb-12 flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
               <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Galerie</p>
               <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Un point de départ pour chaque métier.</h2>
-              <p className="mt-4 text-lg text-mist">Modèles de démonstration du générateur, avec des textes d&apos;exemple. Le vôtre est rédigé à partir de votre description.</p>
+              <p className="mt-4 text-lg text-fg-muted">Modèles de démonstration du générateur, avec des textes d&apos;exemple. Le vôtre est rédigé à partir de votre description.</p>
             </div>
-            <Link href="/modeles" className="rounded-xl border border-white/15 px-4 py-2.5 font-semibold transition hover:border-glow/60">
+            <Link href="/modeles" className="rounded-xl border border-fg/15 px-4 py-2.5 font-semibold transition hover:border-glow/60">
               Voir les 20 modèles
             </Link>
           </Reveal>
@@ -284,15 +284,15 @@ export default async function HomePage() {
             {GALLERY.map((g, i) => (
               <Reveal as="li" key={g.sector} delay={(i % 4) * 80}>
                 <Link href={`/modeles/${g.sector}`} className="group flex flex-col gap-3">
-                  <div className="relative overflow-hidden rounded-2xl border border-white/10 transition duration-500 group-hover:-translate-y-1 group-hover:border-glow/50 group-hover:shadow-[0_30px_60px_-30px_rgba(34,211,238,0.5)]">
+                  <div className="relative overflow-hidden rounded-2xl border border-fg/10 transition duration-500 group-hover:-translate-y-1 group-hover:border-glow/50 group-hover:shadow-[0_30px_60px_-30px_rgba(34,211,238,0.5)]">
                     <ScaledFrame ratio={0.8} initialScale={0.22}>
                       <Preview site={gallerySites[i]} sections={2} />
                     </ScaledFrame>
-                    <span className="absolute left-3 top-3 rounded-full bg-night/80 px-2.5 py-1 text-[11px] font-medium text-frost backdrop-blur">Modèle de démonstration</span>
+                    <span className="absolute left-3 top-3 rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-fg backdrop-blur">Modèle de démonstration</span>
                   </div>
                   <span className="flex items-center justify-between text-sm">
                     <span className="font-semibold">{g.title}</span>
-                    <span className="text-mist transition group-hover:text-glow">Voir le modèle →</span>
+                    <span className="text-fg-muted transition group-hover:text-glow">Voir le modèle →</span>
                   </span>
                 </Link>
               </Reveal>
@@ -302,12 +302,12 @@ export default async function HomePage() {
                 href="/modeles"
                 className="glass group flex aspect-[1/0.8] flex-col justify-between rounded-2xl p-6 transition duration-500 hover:-translate-y-1 hover:border-aurora/60"
               >
-                <span className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-aurora/40 to-glow/30 text-frost ring-1 ring-white/10">
+                <span className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-aurora/40 to-glow/30 text-fg ring-1 ring-fg/10">
                   <Boxes aria-hidden="true" className="size-5" />
                 </span>
                 <span>
                   <span className="font-grotesk block text-2xl font-bold">20 secteurs</span>
-                  <span className="mt-1 block text-sm text-mist">Santé, beauté, BTP, hôtellerie, association… Voir tous les modèles →</span>
+                  <span className="mt-1 block text-sm text-fg-muted">Santé, beauté, BTP, hôtellerie, association… Voir tous les modèles →</span>
                 </span>
               </Link>
             </Reveal>
@@ -326,12 +326,12 @@ export default async function HomePage() {
             {FEATURES.map(({ icon: Icon, title, text, wide }, i) => (
               <Reveal as="li" key={title} delay={(i % 4) * 70} className={wide ? "sm:col-span-2" : ""}>
                 <div className="glass group flex h-full gap-4 rounded-2xl p-5 transition duration-300 hover:-translate-y-0.5 hover:border-aurora/50 sm:block sm:p-6">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-aurora/30 to-glow/20 text-glow ring-1 ring-white/10 transition group-hover:scale-110 sm:mb-5">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-aurora/30 to-glow/20 text-glow ring-1 ring-fg/10 transition group-hover:scale-110 sm:mb-5">
                     <Icon aria-hidden="true" className="size-5" />
                   </span>
                   <div>
                     <h3 className="mb-1.5 text-lg font-semibold sm:mb-2">{title}</h3>
-                    <p className="text-[15px] leading-relaxed text-mist">{text}</p>
+                    <p className="text-[15px] leading-relaxed text-fg-muted">{text}</p>
                   </div>
                 </div>
               </Reveal>
@@ -341,21 +341,21 @@ export default async function HomePage() {
       </section>
 
       {/* ------------------------------------------------------------ 6. avantages */}
-      <section className="cv-auto relative overflow-hidden border-t border-white/5 py-16 sm:py-24">
+      <section className="cv-auto relative overflow-hidden border-t border-fg/5 py-16 sm:py-24">
         <div aria-hidden="true" className="absolute left-1/2 top-0 -z-10 h-[500px] w-[900px] -translate-x-1/2 rounded-full bg-aurora/15 blur-3xl" />
         <div className="mx-auto max-w-7xl px-5">
           <Reveal className="mx-auto mb-14 max-w-2xl text-center">
             <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Pourquoi {PLATFORM.name}</p>
             <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Votre site, sans le casse-tête.</h2>
-            <p className="mt-4 text-lg text-mist">Plus besoin de choisir entre un prestataire coûteux et des heures perdues sur un outil compliqué.</p>
+            <p className="mt-4 text-lg text-fg-muted">Plus besoin de choisir entre un prestataire coûteux et des heures perdues sur un outil compliqué.</p>
           </Reveal>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {BENEFITS.map(({ icon: Icon, title, text }, i) => (
-              <Reveal as="li" key={title} delay={i * 80} className="flex gap-4 rounded-2xl border border-white/10 p-5 sm:flex-col sm:gap-3 sm:p-6">
-                <Icon aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-aurora-soft" />
+              <Reveal as="li" key={title} delay={i * 80} className="flex gap-4 rounded-2xl border border-fg/10 p-5 sm:flex-col sm:gap-3 sm:p-6">
+                <Icon aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-aurora" />
                 <div className="flex flex-col gap-1.5 sm:gap-3">
                   <h3 className="font-semibold">{title}</h3>
-                  <p className="text-sm leading-relaxed text-mist">{text}</p>
+                  <p className="text-sm leading-relaxed text-fg-muted">{text}</p>
                 </div>
               </Reveal>
             ))}
@@ -364,12 +364,12 @@ export default async function HomePage() {
       </section>
 
       {/* ------------------------------------------------------------ 7. tarifs */}
-      <section id="tarifs" className="cv-auto scroll-mt-20 border-t border-white/5 bg-night-2/60 py-16 sm:py-24">
+      <section id="tarifs" className="cv-auto scroll-mt-20 border-t border-fg/5 bg-surface-2/60 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-5">
           <Reveal className="mb-12 max-w-2xl">
             <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Tarifs</p>
             <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Commencez gratuitement.</h2>
-            <p className="mt-4 text-lg text-mist">
+            <p className="mt-4 text-lg text-fg-muted">
               Une génération de site coûte {CREDIT_COSTS.expressGeneration} crédits, une modification par l&apos;assistant {CREDIT_COSTS.aiEdit} crédit. Changez d&apos;offre quand vous voulez.
             </p>
           </Reveal>
@@ -388,26 +388,26 @@ export default async function HomePage() {
               ];
               return (
                 <Reveal as="li" key={plan.id} delay={i * 80}>
-                  <div className={`relative flex h-full flex-col gap-5 rounded-2xl p-6 ${highlight ? "border border-aurora/70 bg-gradient-to-b from-aurora/20 to-night shadow-[0_30px_80px_-30px_rgba(124,58,237,0.8)]" : "glass"}`}>
-                    {highlight && <span className="absolute -top-3 left-6 rounded-full bg-aurora px-3 py-1 text-xs font-semibold">Le plus complet pour vendre</span>}
+                  <div className={`relative flex h-full flex-col gap-5 rounded-2xl p-6 ${highlight ? "border border-aurora/70 bg-gradient-to-b from-aurora/20 to-surface shadow-[0_30px_80px_-30px_rgba(124,58,237,0.8)]" : "glass"}`}>
+                    {highlight && <span className="absolute -top-3 left-6 rounded-full bg-aurora px-3 py-1 text-xs font-semibold text-white">Le plus complet pour vendre</span>}
                     <div>
                       <h3 className="font-grotesk text-xl font-bold">{plan.name}</h3>
-                      <p className="text-sm text-mist">{plan.pitch}</p>
+                      <p className="text-sm text-fg-muted">{plan.pitch}</p>
                     </div>
                     <p className="min-h-10">
                       {plan.id === "free" ? (
                         <>
-                          <span className="font-grotesk text-4xl font-bold">0</span> <span className="text-mist">pour toujours</span>
+                          <span className="font-grotesk text-4xl font-bold">0</span> <span className="text-fg-muted">pour toujours</span>
                         </>
                       ) : price ? (
                         <>
                           <span className="font-grotesk text-4xl font-bold">{fmt.format(price.amount)}</span>{" "}
-                          <span className="text-mist">
+                          <span className="text-fg-muted">
                             {price.currency} / {price.period}
                           </span>
                         </>
                       ) : (
-                        <span className="text-lg font-semibold text-mist">Tarif à venir</span>
+                        <span className="text-lg font-semibold text-fg-muted">Tarif à venir</span>
                       )}
                     </p>
                     <ul className="flex flex-col gap-2.5 text-sm">
@@ -420,7 +420,7 @@ export default async function HomePage() {
                     </ul>
                     <Link
                       href={loggedIn ? "/app/abonnement" : "/inscription"}
-                      className={`mt-auto rounded-xl py-3 text-center font-semibold transition ${highlight ? "bg-frost text-night hover:bg-white" : "border border-white/15 hover:border-glow/60"}`}
+                      className={`mt-auto rounded-xl py-3 text-center font-semibold transition ${highlight ? "bg-fg text-surface hover:bg-fg/90" : "border border-fg/15 hover:border-glow/60"}`}
                     >
                       {plan.id === "free" ? "Commencer gratuitement" : price ? `Choisir ${plan.name}` : "Créer mon compte"}
                     </Link>
@@ -438,9 +438,9 @@ export default async function HomePage() {
           <Reveal>
             <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Questions fréquentes</p>
             <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Vos questions, nos réponses.</h2>
-            <p className="mt-4 text-mist">
+            <p className="mt-4 text-fg-muted">
               Une autre question ?{" "}
-              <Link href="/contact" className="font-semibold text-frost underline underline-offset-4">
+              <Link href="/contact" className="font-semibold text-fg underline underline-offset-4">
                 Écrivez-nous
               </Link>
               .
@@ -451,11 +451,11 @@ export default async function HomePage() {
               <details key={q} className="glass group rounded-2xl px-5 py-4 open:border-aurora/40">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
                   {q}
-                  <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full border border-white/15 text-mist transition group-open:rotate-45">
+                  <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full border border-fg/15 text-fg-muted transition group-open:rotate-45">
                     +
                   </span>
                 </summary>
-                <p className="mt-3 leading-relaxed text-mist">{a}</p>
+                <p className="mt-3 leading-relaxed text-fg-muted">{a}</p>
               </details>
             ))}
           </div>
@@ -463,20 +463,20 @@ export default async function HomePage() {
       </section>
 
       {/* ------------------------------------------------------------ 9. appel final */}
-      <section className="relative isolate overflow-hidden border-t border-white/5 py-16 sm:py-24">
+      <section className="relative isolate overflow-hidden border-t border-fg/5 py-16 sm:py-24">
         <div aria-hidden="true" className="mesh -z-10 opacity-60">
           <span className="left-[20%] top-[10%] h-[360px] w-[360px] bg-aurora/60" />
-          <span className="right-[15%] top-[30%] h-[300px] w-[300px] bg-glow/40 [animation-delay:-8s]" />
+          <span className="right-[15%] top-[30%] h-[300px] w-[300px] bg-halo/45 [animation-delay:-8s]" />
         </div>
         <Reveal className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-5 text-center">
           <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-6xl">
             Votre site commence <span className="text-gradient">par une phrase.</span>
           </h2>
-          <p className="text-lg text-mist">Décrivez votre activité maintenant. Vous relirez, ajusterez et publierez quand vous serez prêt.</p>
+          <p className="text-lg text-fg-muted">Décrivez votre activité maintenant. Vous relirez, ajusterez et publierez quand vous serez prêt.</p>
           <div className="w-full text-left">
             <HeroPrompt loggedIn={loggedIn} id="prompt-final" compact />
           </div>
-          <MagneticLink href="/modeles" className="text-sm font-semibold text-mist underline underline-offset-4 hover:text-frost">
+          <MagneticLink href="/modeles" className="text-sm font-semibold text-fg-muted underline underline-offset-4 hover:text-fg">
             Ou parcourez d&apos;abord les modèles
           </MagneticLink>
         </Reveal>

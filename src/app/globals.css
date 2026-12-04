@@ -24,14 +24,16 @@
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-inter), system-ui, sans-serif;
-  /* Page d'accueil : bleu nuit, violet IA, cyan lumineux, blanc glacé. */
-  --color-night: #0b1020;
-  --color-night-2: #111833;
+  /* Page d'accueil (valeurs du thème nuit ; la page est en blanc cassé, voir .landing). */
+  --color-surface: #0b1020;
+  --color-surface-2: #111833;
+  --color-fg: #f8fafc;
+  --color-fg-muted: #94a3b8;
   --color-aurora: #7c3aed;
-  --color-aurora-soft: #a78bfa;
+  --color-aurora-deep: #4c1d95;
   --color-glow: #22d3ee;
-  --color-frost: #f8fafc;
-  --color-mist: #94a3b8;
+  --color-halo: #22d3ee;
+  --color-alert: #fca5a5;
 }
 
 html {
@@ -119,11 +121,37 @@ body {
 
 /* ------------------------------------------------------------------ accueil */
 
+/* Thème blanc cassé : fond chaud, texte bleu nuit, accents violet et bleu canard lisibles. */
 .landing {
-  background: var(--color-night);
-  color: var(--color-frost);
+  --color-surface: #f7f4ee;
+  --color-surface-2: #efe9df;
+  --color-fg: #0b1020;
+  --color-fg-muted: #4a5163;
+  --color-aurora-deep: #c4b5fd;
+  --color-glow: #0e7490;
+  --color-alert: #b42318;
+  --glass-bg: color-mix(in srgb, white 72%, transparent);
+  --glass-line: color-mix(in srgb, #0b1020 9%, transparent);
+  --glass-shadow: 0 1px 2px rgb(11 16 32 / 0.04), 0 18px 40px -24px rgb(11 16 32 / 0.18);
+  --mesh-opacity: 0.5;
+  --text-gradient: linear-gradient(100deg, #5b21b6 0%, #7c3aed 35%, #0891b2 80%, #0e7490 100%);
+  color-scheme: light;
+  background: var(--color-surface);
+  color: var(--color-fg);
   /* Halos et lueurs décoratives : jamais de défilement horizontal (clip garde l'en-tête collant). */
   overflow-x: clip;
+}
+/* Zone bleu nuit (pied de page). */
+.landing .theme-night {
+  --color-surface: #0b1020;
+  --color-surface-2: #111833;
+  --color-fg: #f8fafc;
+  --color-fg-muted: #94a3b8;
+  --color-glow: #22d3ee;
+  --glass-bg: color-mix(in srgb, white 6%, transparent);
+  --glass-line: color-mix(in srgb, white 12%, transparent);
+  --glass-shadow: none;
+  color-scheme: dark;
 }
 .landing ::selection {
   background: color-mix(in srgb, var(--color-aurora) 55%, transparent);
@@ -134,14 +162,15 @@ body {
   outline-offset: 3px;
 }
 .text-gradient {
-  background: linear-gradient(100deg, #c4b5fd 0%, #a78bfa 30%, #22d3ee 75%, #67e8f9 100%);
+  background: var(--text-gradient, linear-gradient(100deg, #c4b5fd 0%, #a78bfa 30%, #22d3ee 75%, #67e8f9 100%));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .glass {
-  background: color-mix(in srgb, white 6%, transparent);
-  border: 1px solid color-mix(in srgb, white 12%, transparent);
+  background: var(--glass-bg, color-mix(in srgb, white 6%, transparent));
+  border: 1px solid var(--glass-line, color-mix(in srgb, white 12%, transparent));
+  box-shadow: var(--glass-shadow, none);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -149,7 +178,7 @@ body {
   position: absolute;
   inset: -20%;
   filter: blur(70px);
-  opacity: 0.75;
+  opacity: var(--mesh-opacity, 0.75);
   pointer-events: none;
 }
 .mesh span {
@@ -163,7 +192,7 @@ body {
   100% { transform: translate3d(-5%, 5%, 0) scale(0.96); }
 }
 .grid-fade {
-  background-image: linear-gradient(color-mix(in srgb, white 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, white 5%, transparent) 1px, transparent 1px);
+  background-image: linear-gradient(color-mix(in srgb, var(--color-fg) 6%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--color-fg) 6%, transparent) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 70%);
 }

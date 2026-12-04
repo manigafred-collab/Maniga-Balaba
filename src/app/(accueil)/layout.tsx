@@ -9,7 +9,7 @@ export default async function LandingLayout({ children }: { children: React.Reac
   const loggedIn = Boolean(await currentSession());
   return (
     <div className={`landing ${grotesk.variable} flex min-h-screen flex-col`}>
-      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-frost focus:px-4 focus:py-2 focus:text-night">
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-fg focus:px-4 focus:py-2 focus:text-surface">
         Aller au contenu
       </a>
       <LandingHeader loggedIn={loggedIn} />

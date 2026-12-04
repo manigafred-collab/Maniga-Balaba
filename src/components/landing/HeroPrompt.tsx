@@ -42,7 +42,7 @@ export function HeroPrompt({ loggedIn, id = "prompt", compact = false }: { logge
       </label>
       <div className="glass group relative rounded-2xl p-2 shadow-[0_30px_80px_-30px_rgba(124,58,237,0.6)] transition-shadow focus-within:shadow-[0_30px_90px_-25px_rgba(34,211,238,0.55)]">
         <div aria-hidden="true" className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-r from-aurora/50 via-glow/40 to-aurora/50 opacity-40 blur-sm transition-opacity group-focus-within:opacity-80" />
-        <div className="relative flex flex-col gap-2 rounded-xl bg-night/80 p-2 sm:flex-row sm:items-end">
+        <div className="relative flex flex-col gap-2 rounded-xl bg-surface/80 p-2 sm:flex-row sm:items-end">
           <Sparkles aria-hidden="true" className="ml-2 mt-3 hidden size-5 shrink-0 text-glow sm:block" />
           <textarea
             ref={area}
@@ -60,7 +60,7 @@ export function HeroPrompt({ loggedIn, id = "prompt", compact = false }: { logge
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) start(e);
             }}
             placeholder="Ex. : un site pour mon restaurant à Abidjan, cuisine maison, réservation par WhatsApp"
-            className="min-h-16 flex-1 resize-none bg-transparent px-2 py-2.5 text-base text-frost placeholder:text-mist/80 focus:outline-none"
+            className="min-h-16 flex-1 resize-none bg-transparent px-2 py-2.5 text-base text-fg placeholder:text-fg-muted/80 focus:outline-none"
           />
           <button
             type="submit"
@@ -72,13 +72,13 @@ export function HeroPrompt({ loggedIn, id = "prompt", compact = false }: { logge
         </div>
       </div>
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-sm text-[#fca5a5]">
+        <p id={`${id}-error`} role="alert" className="text-sm text-alert">
           {error}
         </p>
       )}
       {!compact && (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Exemples de descriptions">
-          <span className="text-[13px] text-mist">Essayez :</span>
+          <span className="text-[13px] text-fg-muted">Essayez :</span>
           {SUGGESTIONS.map((s) => (
             <button
               key={s.label}
@@ -89,7 +89,7 @@ export function HeroPrompt({ loggedIn, id = "prompt", compact = false }: { logge
                 setError(null);
                 area.current?.focus();
               }}
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[13px] text-mist transition hover:border-glow/50 hover:text-frost"
+              className="rounded-full border border-fg/10 bg-fg/5 px-3 py-1.5 text-[13px] text-fg-muted transition hover:border-glow/50 hover:text-fg"
             >
               {s.label}
             </button>

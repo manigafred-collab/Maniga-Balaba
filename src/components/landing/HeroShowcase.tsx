@@ -48,25 +48,25 @@ export function HeroShowcase({ previews }: { previews: { label: string; host: st
             <figure
               key={p.label}
               aria-hidden={offset !== 0}
-              className="absolute inset-x-0 top-0 overflow-hidden rounded-2xl border border-white/15 bg-night-2 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)] transition-all duration-700 ease-out first:relative"
+              className="absolute inset-x-0 top-0 overflow-hidden rounded-2xl border border-fg/15 bg-surface-2 shadow-[0_40px_100px_-30px_rgba(11,16,32,0.35)] transition-all duration-700 ease-out first:relative"
               style={{
                 transform: `translate3d(${offset * -30}px, ${offset * -24}px, ${offset * -90}px)`,
                 opacity: offset === 0 ? 1 : offset === 1 ? 0.55 : 0.25,
                 zIndex: previews.length - offset,
               }}
             >
-              <div className="flex items-center gap-2 border-b border-white/10 bg-white/5 px-3 py-2">
+              <div className="flex items-center gap-2 border-b border-fg/10 bg-fg/5 px-3 py-2">
                 <span className="size-2.5 rounded-full bg-[#ff5f57]" />
                 <span className="size-2.5 rounded-full bg-[#febc2e]" />
                 <span className="size-2.5 rounded-full bg-[#28c840]" />
-                <span className="ml-2 truncate rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-mist">{p.host}</span>
+                <span className="ml-2 truncate rounded-md bg-fg/5 px-2 py-0.5 text-[11px] text-fg-muted">{p.host}</span>
               </div>
               {p.node}
             </figure>
           );
         })}
       </div>
-      <div className="relative mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-mist">
+      <div className="relative mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-fg-muted">
         <span>Aperçus réels de modèles du générateur :</span>
         {previews.map((p, i) => (
           <button
@@ -74,7 +74,7 @@ export function HeroShowcase({ previews }: { previews: { label: string; host: st
             type="button"
             onClick={() => setActive(i)}
             aria-pressed={i === active}
-            className={`rounded-full px-2.5 py-1 transition ${i === active ? "bg-white/15 text-frost" : "hover:text-frost"}`}
+            className={`rounded-full px-2.5 py-1 transition ${i === active ? "bg-fg/15 text-fg" : "hover:text-fg"}`}
           >
             {p.label}
           </button>

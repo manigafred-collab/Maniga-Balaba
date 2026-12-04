@@ -52,7 +52,7 @@ export function DemoSwitcher({ demos }: { demos: { label: string; prompt: string
               type="button"
               aria-selected={i === index}
               onClick={() => setIndex(i)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium transition ${i === index ? "border-glow/60 bg-glow/10 text-frost" : "border-white/10 text-mist hover:text-frost"}`}
+              className={`rounded-full border px-4 py-2 text-sm font-medium transition ${i === index ? "border-glow/60 bg-glow/10 text-fg" : "border-fg/10 text-fg-muted hover:text-fg"}`}
             >
               {d.label}
             </button>
@@ -60,28 +60,28 @@ export function DemoSwitcher({ demos }: { demos: { label: string; prompt: string
         </div>
         <div className="glass rounded-2xl p-5">
           <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-glow">Description saisie</p>
-          <p className={`min-h-[4.5rem] text-lg leading-relaxed text-frost ${typed < demo.prompt.length ? "caret" : ""}`}>{demo.prompt.slice(0, typed)}</p>
+          <p className={`min-h-[4.5rem] text-lg leading-relaxed text-fg ${typed < demo.prompt.length ? "caret" : ""}`}>{demo.prompt.slice(0, typed)}</p>
         </div>
         <ol className="flex flex-col gap-2.5" aria-live="polite">
           {STEPS.map((label, i) => (
             <li key={label} className={`flex items-center gap-3 text-sm transition-opacity duration-300 ${i <= step || done ? "opacity-100" : "opacity-35"}`}>
-              <span className={`flex size-6 items-center justify-center rounded-full ${i < step || done ? "bg-glow/20 text-glow" : "bg-white/10 text-mist"}`}>
-                {i < step || done ? <Check className="size-3.5" aria-hidden="true" /> : i === step ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <span className="size-1.5 rounded-full bg-mist" />}
+              <span className={`flex size-6 items-center justify-center rounded-full ${i < step || done ? "bg-glow/20 text-glow" : "bg-fg/10 text-fg-muted"}`}>
+                {i < step || done ? <Check className="size-3.5" aria-hidden="true" /> : i === step ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <span className="size-1.5 rounded-full bg-fg-muted" />}
               </span>
-              <span className={i <= step || done ? "text-frost" : "text-mist"}>{label}</span>
+              <span className={i <= step || done ? "text-fg" : "text-fg-muted"}>{label}</span>
             </li>
           ))}
         </ol>
-        <p className="text-sm text-mist">{demo.summary}</p>
+        <p className="text-sm text-fg-muted">{demo.summary}</p>
       </div>
       <div className="relative">
         <div aria-hidden="true" className="absolute -inset-6 rounded-[2rem] bg-[radial-gradient(circle_at_70%_30%,rgba(34,211,238,0.25),transparent_60%)] blur-2xl" />
-        <div className={`relative overflow-hidden rounded-2xl border border-white/15 bg-night-2 shadow-2xl transition-all duration-700 ${done ? "translate-y-0 opacity-100" : "translate-y-3 opacity-40 blur-[2px]"}`}>
-          <div className="flex items-center gap-2 border-b border-white/10 bg-white/5 px-3 py-2">
-            <span className="size-2.5 rounded-full bg-white/20" />
-            <span className="size-2.5 rounded-full bg-white/20" />
-            <span className="size-2.5 rounded-full bg-white/20" />
-            <span className="ml-2 text-[11px] text-mist">Premier aperçu · démonstration</span>
+        <div className={`relative overflow-hidden rounded-2xl border border-fg/15 bg-surface-2 shadow-2xl transition-all duration-700 ${done ? "translate-y-0 opacity-100" : "translate-y-3 opacity-40 blur-[2px]"}`}>
+          <div className="flex items-center gap-2 border-b border-fg/10 bg-fg/5 px-3 py-2">
+            <span className="size-2.5 rounded-full bg-fg/20" />
+            <span className="size-2.5 rounded-full bg-fg/20" />
+            <span className="size-2.5 rounded-full bg-fg/20" />
+            <span className="ml-2 text-[11px] text-fg-muted">Premier aperçu · démonstration</span>
           </div>
           {demos.map((d, i) => (
             <div key={d.label} hidden={i !== index}>
