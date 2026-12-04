@@ -115,7 +115,7 @@ export function HeroStudio({ loggedIn }: { loggedIn: boolean }) {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(e);
               }}
               placeholder={showGhost ? "" : "Crée un site pour mon restaurant à Abidjan, réservation par WhatsApp…"}
-              className="block min-h-36 w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-[17px] leading-relaxed text-fg placeholder:text-fg-muted/80 focus:outline-none sm:min-h-28"
+              className="block min-h-44 w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-[17px] leading-relaxed text-fg placeholder:text-fg-muted/80 focus:outline-none sm:min-h-28"
             />
             {showGhost && (
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden px-4 pb-2 pt-3.5 text-[17px] leading-relaxed text-fg-muted">
