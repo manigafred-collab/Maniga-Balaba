@@ -1,0 +1,34 @@
+name: Vérifier le site en ligne
+
+# Lecture seule : ouvre le site en ligne dans un navigateur (ordinateur et
+# téléphone) et vérifie l'accueil, l'essai sans compte et les anciennes adresses.
+# Ne crée aucun compte et n'enregistre rien. Lancement : onglet Actions.
+on:
+  workflow_dispatch:
+    inputs:
+      adresse:
+        description: "Adresse du site à vérifier"
+        required: false
+        default: "https://maniga-balaba.vercel.app"
+  push:
+    branches: [verif-production]
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    name: Site en ligne
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Vérification
+        env:
+          PROD_URL: ${{ inputs.adresse || vars.VERIF_URL || 'https://maniga-balaba.vercel.app' }}
+        run: npx playwright test -c tests/smoke/playwright.config.ts

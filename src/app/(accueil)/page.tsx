@@ -1,5 +1,6 @@
 import { Boxes, Check, Clock, MessageCircle, Palette, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
 import { PLATFORM } from "@/config/platform";
 import { BuildStory } from "@/components/landing/BuildStory";
@@ -80,16 +81,23 @@ export default async function HomePage() {
             Générateur de sites par IA
           </p>
           <h1 className="font-grotesk text-[2.6rem] font-bold leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-7xl">
+            {/* Vrais espaces entre les mots : le titre se lit « Décrivez votre idée. L'IA crée votre site. » (lecteurs d'écran, moteurs de recherche, copier-coller). */}
             {words.map((w, i) => (
-              <span key={i} className="word-in mr-[0.25em] last:mr-0" style={{ animationDelay: `${i * 90}ms` }}>
-                {w}
-              </span>
-            ))}
+              <Fragment key={`a${i}`}>
+                {i > 0 && " "}
+                <span className="word-in" style={{ animationDelay: `${i * 90}ms` }}>
+                  {w}
+                </span>
+              </Fragment>
+            ))}{" "}
             <br />
             {accent.map((w, i) => (
-              <span key={i} className="word-in text-gradient mr-[0.25em] last:mr-0" style={{ animationDelay: `${(words.length + i) * 90 + 120}ms` }}>
-                {w}
-              </span>
+              <Fragment key={`b${i}`}>
+                {i > 0 && " "}
+                <span className="word-in text-gradient" style={{ animationDelay: `${(words.length + i) * 90 + 120}ms` }}>
+                  {w}
+                </span>
+              </Fragment>
             ))}
           </h1>
           <p className="max-w-xl text-lg leading-relaxed text-fg-muted sm:text-xl">Créez un site internet professionnel à partir d&apos;une simple description, sans écrire une ligne de code.</p>
