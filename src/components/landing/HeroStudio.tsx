@@ -168,7 +168,7 @@ export function HeroStudio({ loggedIn, intro, initial, children }: { loggedIn: b
                 <textarea
                   ref={area}
                   id="prompt"
-                  rows={3}
+                  rows={4}
                   value={text}
                   maxLength={1500}
                   aria-invalid={error ? true : undefined}
@@ -188,7 +188,7 @@ export function HeroStudio({ loggedIn, intro, initial, children }: { loggedIn: b
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(e);
                   }}
                   placeholder={showGhost ? "" : "Crée un site pour mon restaurant à Abidjan, réservation par WhatsApp…"}
-                  className="block min-h-28 w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-[17px] leading-relaxed text-fg placeholder:text-fg-muted/80 focus:outline-none sm:min-h-24"
+                  className="block min-h-40 w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-[17px] leading-relaxed text-fg placeholder:text-fg-muted/80 focus:outline-none sm:min-h-28"
                 />
                 {showGhost && (
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden px-4 pb-2 pt-3.5 text-[17px] leading-relaxed text-fg-muted">
@@ -305,7 +305,7 @@ export function HeroStudio({ loggedIn, intro, initial, children }: { loggedIn: b
         </div>
         <p className="text-xs leading-relaxed text-fg-muted">
           {live
-            ? "Premier aperçu calculé à partir de votre texte : modèle, couleurs et pages. La génération complète rédige ensuite vos textes avec l'IA ; vous relisez avant de publier."
+            ? `Premier aperçu calculé à partir de votre texte : modèle, couleurs et pages. ${summary.pending ? "Les passages [entre crochets] seront rédigés par l'IA à partir de votre description. " : ""}La génération complète rédige vos textes avec l'IA ; vous relisez avant de publier.`
             : "Exemple construit par le vrai moteur à partir de la description affichée. Écrivez la vôtre pour voir votre propre aperçu."}
         </p>
       </div>

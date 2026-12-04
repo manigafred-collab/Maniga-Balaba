@@ -4,7 +4,7 @@
 /** Exemples tapés automatiquement dans le champ du héros, puis construits par le moteur. */
 export const HERO_EXAMPLES = [
   "Crée un site pour mon restaurant « Chez Tantie Awa » à Abidjan : cuisine ivoirienne, plats du jour, réservation par WhatsApp. Couleurs : vert et orange.",
-  "Crée une boutique en ligne « Isa Shop » à Dakar : sacs à main et bijoux, livraison à domicile, paiement à la livraison. Couleurs : noir et doré.",
+  "Crée un site pour mon hôtel « Villa Lagune » à Grand-Bassam : chambres vue mer, piscine, réservation par WhatsApp.",
   "Crée un site pour mon école « Collège Victor Hugo » à Lomé, de la maternelle à la 3e. Couleurs : bleu marine et doré.",
   "Crée un site pour mon agence immobilière « Immo Horizon » à Douala : vente et location d'appartements et de villas.",
   "Crée un site pour mon salon de coiffure « Belle Nappy » à Cotonou : tresses, soins, rendez-vous par WhatsApp. Couleurs : rose et prune.",
@@ -32,4 +32,6 @@ export interface PreviewSummary {
   chips: PreviewChip[];
   host: string;
   fontsHref: string;
+  /** L'accroche contient encore des [crochets] que l'IA remplira. */
+  pending: boolean;
 }

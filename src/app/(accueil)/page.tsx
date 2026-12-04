@@ -140,7 +140,7 @@ export default async function HomePage() {
                   <span className="size-2 rounded-full bg-halo shadow-[0_0_12px_#22d3ee]" />
                   Générateur de sites par IA · 20 secteurs · boutique incluse
                 </p>
-                <h1 className="font-grotesk text-[2.6rem] font-bold leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[3.3rem] xl:text-[3.9rem]">
+                <h1 className="font-grotesk text-[2.6rem] font-bold leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[3rem] xl:text-[3.35rem]">
                   {words.map((w, i) => (
                     <span key={i} className="word-in mr-[0.25em]" style={{ animationDelay: `${i * 90}ms` }}>
                       {w}
@@ -192,7 +192,8 @@ export default async function HomePage() {
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {GALLERY.map((g, i) => (
               <Reveal as="li" key={g.sector} delay={(i % 4) * 80}>
-                <Link href={`/modeles/${g.sector}`} className="group flex flex-col gap-3">
+                {/* Lien étiré sur toute la carte : l'aperçu contient ses propres liens, on ne l'enveloppe pas dans un autre. */}
+                <div className="group relative flex flex-col gap-3">
                   <div className="relative overflow-hidden rounded-2xl border border-fg/10 transition duration-500 group-hover:-translate-y-1 group-hover:border-glow/50 group-hover:shadow-[0_30px_60px_-30px_rgba(34,211,238,0.5)]">
                     <ScaledFrame ratio={0.8} initialScale={0.22}>
                       <PreviewSite site={gallerySites[i]} sections={2} />
@@ -201,9 +202,11 @@ export default async function HomePage() {
                   </div>
                   <span className="flex items-center justify-between text-sm">
                     <span className="font-semibold">{g.title}</span>
-                    <span className="text-fg-muted transition group-hover:text-glow">Voir le modèle →</span>
+                    <Link href={`/modeles/${g.sector}`} className="text-fg-muted transition after:absolute after:inset-0 after:rounded-2xl group-hover:text-glow">
+                      Voir le modèle <span className="sr-only">{g.title}</span> →
+                    </Link>
                   </span>
-                </Link>
+                </div>
               </Reveal>
             ))}
             <Reveal as="li" delay={240}>

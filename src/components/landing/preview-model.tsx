@@ -52,6 +52,7 @@ export function previewModel(prompt: string, name?: string): { site: SiteConfig;
       chips,
       host: `${slug(a.name)}.exemple`,
       fontsHref: googleFontsUrl([site.theme.fonts.heading, site.theme.fonts.body]),
+      pending: /\[[^\]]{3,}\]/.test(JSON.stringify(home.sections[0] ?? {})),
     },
   };
 }

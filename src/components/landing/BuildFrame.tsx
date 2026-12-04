@@ -66,7 +66,7 @@ export function BuildFrame({
     const maxCam = Math.max(0, st.offsetHeight - viewH);
     if (step === "done") {
       setScan(null);
-      const t = window.setTimeout(() => setCam(0), 900);
+      const t = window.setTimeout(() => setCam(0), 600);
       return () => window.clearTimeout(t);
     }
     if (step === 0) {
