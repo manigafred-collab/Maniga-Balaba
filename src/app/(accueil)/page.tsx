@@ -1,4 +1,4 @@
-import { Bot, Boxes, Check, Clock, Eye, Laptop, MousePointerClick, Palette, Rocket, Search, ShieldCheck, ShoppingBag, Sparkles, Users, Wand2 } from "lucide-react";
+import { Boxes, Check, Clock, Palette, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CREDIT_COSTS, planPrices, PLANS } from "@/config/plans";
@@ -7,16 +7,10 @@ import { BuildStory } from "@/components/landing/BuildStory";
 import { HERO_EXAMPLES } from "@/components/landing/examples";
 import { HeroPrompt } from "@/components/landing/HeroPrompt";
 import { HeroStudio } from "@/components/landing/HeroStudio";
-import { MagneticLink } from "@/components/landing/Magnetic";
 import { MobileCta } from "@/components/landing/MobileCta";
 import { PreviewFonts } from "@/components/landing/PreviewFonts";
 import { Reveal } from "@/components/landing/Reveal";
-import { ScaledFrame } from "@/components/landing/ScaledFrame";
 import { previewModel, PreviewSite } from "@/components/landing/preview-model";
-import { googleFontsUrl } from "@/site/fonts";
-import type { SiteConfig } from "@/site/schema";
-import type { SectorId } from "@/site/constants";
-import { demoSite } from "@/templates";
 import { currentSession } from "@/server/auth/session";
 
 export const metadata: Metadata = {
@@ -28,56 +22,6 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
-
-const GALLERY: { sector: SectorId; title: string; variant: number }[] = [
-  { sector: "restaurant", title: "Restaurant", variant: 0 },
-  { sector: "immobilier", title: "Immobilier", variant: 1 },
-  { sector: "ecommerce", title: "E-commerce", variant: 2 },
-  { sector: "portfolio", title: "Portfolio", variant: 3 },
-  { sector: "conseil", title: "Entreprise", variant: 4 },
-  { sector: "formation", title: "Formation", variant: 5 },
-  { sector: "saas", title: "SaaS", variant: 6 },
-];
-
-/**
- * Textes d'exemple pour les accroches que les modèles laissent [entre crochets]
- * (l'IA les rédige d'après la description). La galerie les signale comme exemples.
- */
-const EXAMPLE_HERO: Partial<Record<SectorId, { title?: string; subtitle?: string }>> = {
-  ecommerce: { title: "Sacs, bijoux et accessoires choisis avec soin", subtitle: "Commandez en quelques clics, payez à la livraison." },
-  portfolio: { subtitle: "Photographe : portraits, mariages et images pour les marques." },
-  saas: { title: "Vos factures envoyées et suivies, sans tableur", subtitle: "Pour les petites entreprises qui veulent être payées plus vite." },
-};
-
-/** Modèle de démonstration, avec des accroches d'exemple à la place des [crochets] du héros. */
-function galleryDemo(sector: SectorId, variant: number): SiteConfig {
-  const site = demoSite(sector, variant);
-  const text = EXAMPLE_HERO[sector];
-  if (!text) return site;
-  const home = site.pages[0];
-  const sections = home.sections.map((section) => {
-    if (section.type !== "hero") return section;
-    return {
-      ...section,
-      title: section.title.includes("[") && text.title ? text.title : section.title,
-      subtitle: section.subtitle.includes("[") && text.subtitle ? text.subtitle : section.subtitle,
-    };
-  });
-  return { ...site, pages: [{ ...home, sections }, ...site.pages.slice(1)] };
-}
-
-const FEATURES = [
-  { icon: Wand2, title: "Génération par IA", text: "Votre description devient un site complet : modèle adapté à votre secteur, pages, couleurs et textes rédigés à partir de vos informations.", wide: true },
-  { icon: MousePointerClick, title: "Édition visuelle", text: "Cliquez sur un texte ou une image de l'aperçu pour le changer. Annuler, rétablir, versions." },
-  { icon: Bot, title: "Assistant", text: "« Mets les couleurs prune et doré » : l'assistant prépare la modification, vous la validez." },
-  { icon: Palette, title: "Couleurs et polices", text: "Palettes et polices au choix, contraste contrôlé pour rester lisible." },
-  { icon: Laptop, title: "Ordinateur, tablette, téléphone", text: "Chaque site s'adapte à l'écran. Vérifiez les trois formats dans l'atelier." },
-  { icon: Search, title: "Référencement", text: "Titres, descriptions, plan du site, données structurées et aperçu de partage sur les réseaux." },
-  { icon: Eye, title: "Prévisualisation", text: "Aperçu privé avant publication, et retour à une version précédente à tout moment." },
-  { icon: Rocket, title: "Publication et domaine", text: "En ligne en un clic à une adresse gratuite, ou à votre nom de domaine sur les offres payantes." },
-  { icon: ShoppingBag, title: "Boutique incluse", text: "Produits, commandes payées à la livraison, confirmation, livreurs, alertes sur téléphone, tableau de bord.", wide: true },
-  { icon: Users, title: "Équipe", text: "Invitez vos collaborateurs : éditeurs ou lecteurs." },
-];
 
 const BENEFITS = [
   { icon: Clock, title: "Du temps gagné", text: "Un site complet à relire au lieu d'une page blanche. Vous ajustez, vous ne partez pas de zéro." },
@@ -111,17 +55,14 @@ const fmt = new Intl.NumberFormat("fr-FR");
 
 export default async function HomePage() {
   const loggedIn = Boolean(await currentSession());
-  const hero = previewModel(HERO_EXAMPLES[0]);
   const story = previewModel(HERO_EXAMPLES[2]);
-  const gallerySites = GALLERY.map((g) => galleryDemo(g.sector, g.variant));
-  const previewFonts = googleFontsUrl([hero.site, story.site, ...gallerySites].flatMap((site) => [site.theme.fonts.heading, site.theme.fonts.body]));
   const prices = planPrices();
   const words = "Décrivez votre idée.".split(" ");
   const accent = "L'IA crée votre site.".split(" ");
 
   return (
     <>
-      <PreviewFonts href={previewFonts} />
+      <PreviewFonts href={story.summary.fontsHref} />
       {/* ------------------------------------------------------------ 1. hero */}
       <section className="relative isolate overflow-hidden">
         <div aria-hidden="true" className="mesh -z-10">
@@ -130,39 +71,32 @@ export default async function HomePage() {
           <span className="bottom-[4%] left-[35%] h-[300px] w-[480px] bg-aurora-deep/70 [animation-delay:-12s]" />
         </div>
         <div aria-hidden="true" className="grid-fade absolute inset-0 -z-10" />
-        <div className="mx-auto max-w-7xl px-5 pb-20 pt-12 sm:pt-16 lg:pb-24 lg:pt-20">
-          <HeroStudio
-            loggedIn={loggedIn}
-            initial={hero.summary}
-            intro={
-              <>
-                <p className="glass inline-flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-sm text-fg-muted">
-                  <span className="size-2 rounded-full bg-halo shadow-[0_0_12px_#22d3ee]" />
-                  Générateur de sites par IA · 20 secteurs · boutique incluse
-                </p>
-                <h1 className="font-grotesk text-[2.6rem] font-bold leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[3rem] xl:text-[3.35rem]">
-                  {words.map((w, i) => (
-                    <span key={i} className="word-in mr-[0.25em]" style={{ animationDelay: `${i * 90}ms` }}>
-                      {w}
-                    </span>
-                  ))}
-                  <br />
-                  {accent.map((w, i) => (
-                    <span key={i} className="word-in text-gradient mr-[0.25em]" style={{ animationDelay: `${(words.length + i) * 90 + 120}ms` }}>
-                      {w}
-                    </span>
-                  ))}
-                </h1>
-                <p className="max-w-xl text-lg leading-relaxed text-fg-muted sm:text-xl">Créez un site internet professionnel à partir d&apos;une simple description, sans écrire une ligne de code.</p>
-              </>
-            }
-          >
-            <PreviewSite site={hero.site} />
-          </HeroStudio>
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-7 px-5 pb-20 pt-14 text-center sm:pt-20 lg:pb-28 lg:pt-24">
+          <p className="glass inline-flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-sm text-fg-muted">
+            <span className="size-2 rounded-full bg-halo shadow-[0_0_12px_#22d3ee]" />
+            Générateur de sites par IA
+          </p>
+          <h1 className="font-grotesk text-[2.6rem] font-bold leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-7xl">
+            {words.map((w, i) => (
+              <span key={i} className="word-in mr-[0.25em] last:mr-0" style={{ animationDelay: `${i * 90}ms` }}>
+                {w}
+              </span>
+            ))}
+            <br />
+            {accent.map((w, i) => (
+              <span key={i} className="word-in text-gradient mr-[0.25em] last:mr-0" style={{ animationDelay: `${(words.length + i) * 90 + 120}ms` }}>
+                {w}
+              </span>
+            ))}
+          </h1>
+          <p className="max-w-xl text-lg leading-relaxed text-fg-muted sm:text-xl">Créez un site internet professionnel à partir d&apos;une simple description, sans écrire une ligne de code.</p>
+          <div className="mt-2 w-full text-left">
+            <HeroStudio loggedIn={loggedIn} />
+          </div>
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 2-3. démonstration : comment ça marche */}
+      {/* ------------------------------------------------------------ 2. démonstration : comment ça marche */}
       <section id="demo" className="relative scroll-mt-20 border-t border-fg/5 bg-surface-2/60 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-5">
           <Reveal className="max-w-2xl">
@@ -176,83 +110,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 4. galerie */}
-      <section className="cv-auto border-t border-fg/5 bg-surface-2/60 py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-12 flex flex-wrap items-end justify-between gap-6">
-            <div className="max-w-2xl">
-              <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Galerie</p>
-              <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Un point de départ pour chaque métier.</h2>
-              <p className="mt-4 text-lg text-fg-muted">Modèles de démonstration du générateur, avec des textes d&apos;exemple. Le vôtre est rédigé à partir de votre description.</p>
-            </div>
-            <Link href="/modeles" className="rounded-xl border border-fg/15 px-4 py-2.5 font-semibold transition hover:border-glow/60">
-              Voir les 20 modèles
-            </Link>
-          </Reveal>
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {GALLERY.map((g, i) => (
-              <Reveal as="li" key={g.sector} delay={(i % 4) * 80}>
-                {/* Lien étiré sur toute la carte : l'aperçu contient ses propres liens, on ne l'enveloppe pas dans un autre. */}
-                <div className="group relative flex flex-col gap-3">
-                  <div className="relative overflow-hidden rounded-2xl border border-fg/10 transition duration-500 group-hover:-translate-y-1 group-hover:border-glow/50 group-hover:shadow-[0_30px_60px_-30px_rgba(34,211,238,0.5)]">
-                    <ScaledFrame ratio={0.8} initialScale={0.22}>
-                      <PreviewSite site={gallerySites[i]} sections={2} />
-                    </ScaledFrame>
-                    <span className="absolute left-3 top-3 rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-fg backdrop-blur">Modèle de démonstration</span>
-                  </div>
-                  <span className="flex items-center justify-between text-sm">
-                    <span className="font-semibold">{g.title}</span>
-                    <Link href={`/modeles/${g.sector}`} className="text-fg-muted transition after:absolute after:inset-0 after:rounded-2xl group-hover:text-glow">
-                      Voir le modèle <span className="sr-only">{g.title}</span> →
-                    </Link>
-                  </span>
-                </div>
-              </Reveal>
-            ))}
-            <Reveal as="li" delay={240}>
-              <Link
-                href="/modeles"
-                className="glass group flex aspect-[1/0.8] flex-col justify-between rounded-2xl p-6 transition duration-500 hover:-translate-y-1 hover:border-aurora/60"
-              >
-                <span className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-aurora/40 to-glow/30 text-fg ring-1 ring-fg/10">
-                  <Boxes aria-hidden="true" className="size-5" />
-                </span>
-                <span>
-                  <span className="font-grotesk block text-2xl font-bold">20 secteurs</span>
-                  <span className="mt-1 block text-sm text-fg-muted">Santé, beauté, BTP, hôtellerie, association… Voir tous les modèles →</span>
-                </span>
-              </Link>
-            </Reveal>
-          </ul>
-        </div>
-      </section>
-
-      {/* ------------------------------------------------------------ 5. fonctionnalités */}
-      <section id="fonctionnalites" className="cv-auto scroll-mt-20 py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-12 max-w-2xl">
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Fonctionnalités</p>
-            <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Tout ce qu&apos;il faut pour être en ligne. Et vendre.</h2>
-          </Reveal>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map(({ icon: Icon, title, text, wide }, i) => (
-              <Reveal as="li" key={title} delay={(i % 4) * 70} className={wide ? "sm:col-span-2" : ""}>
-                <div className="glass group flex h-full gap-4 rounded-2xl p-5 transition duration-300 hover:-translate-y-0.5 hover:border-aurora/50 sm:block sm:p-6">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-aurora/30 to-glow/20 text-glow ring-1 ring-fg/10 transition group-hover:scale-110 sm:mb-5">
-                    <Icon aria-hidden="true" className="size-5" />
-                  </span>
-                  <div>
-                    <h3 className="mb-1.5 text-lg font-semibold sm:mb-2">{title}</h3>
-                    <p className="text-[15px] leading-relaxed text-fg-muted">{text}</p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* ------------------------------------------------------------ 6. avantages */}
+      {/* ------------------------------------------------------------ 3. avantages */}
       <section className="cv-auto relative overflow-hidden border-t border-fg/5 py-16 sm:py-24">
         <div aria-hidden="true" className="absolute left-1/2 top-0 -z-10 h-[500px] w-[900px] -translate-x-1/2 rounded-full bg-aurora/15 blur-3xl" />
         <div className="mx-auto max-w-7xl px-5">
@@ -275,7 +133,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 7. tarifs */}
+      {/* ------------------------------------------------------------ 4. tarifs */}
       <section id="tarifs" className="cv-auto scroll-mt-20 border-t border-fg/5 bg-surface-2/60 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-5">
           <Reveal className="mb-12 max-w-2xl">
@@ -344,7 +202,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 8. faq */}
+      {/* ------------------------------------------------------------ 5. faq */}
       <section id="faq" className="cv-auto scroll-mt-20 py-16 sm:py-24">
         <div className="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Reveal>
@@ -374,7 +232,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 9. appel final */}
+      {/* ------------------------------------------------------------ 6. appel final */}
       <section className="relative isolate overflow-hidden border-t border-fg/5 py-16 sm:py-24">
         <div aria-hidden="true" className="mesh -z-10 opacity-60">
           <span className="left-[20%] top-[10%] h-[360px] w-[360px] bg-aurora/60" />
@@ -388,9 +246,6 @@ export default async function HomePage() {
           <div className="w-full text-left">
             <HeroPrompt loggedIn={loggedIn} id="prompt-final" />
           </div>
-          <MagneticLink href="/modeles" className="text-sm font-semibold text-fg-muted underline underline-offset-4 hover:text-fg">
-            Ou parcourez d&apos;abord les modèles
-          </MagneticLink>
         </Reveal>
       </section>
       <MobileCta />
