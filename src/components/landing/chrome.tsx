@@ -90,7 +90,6 @@ export function LandingFooter() {
           ["/fonctionnalites", "Fonctionnalités"],
           ["/modeles", "Modèles"],
           ["/exemples", "Exemples"],
-          ["/tarifs", "Tarifs"],
         ])}
         {col("Aide", [
           ["/faq", "Questions fréquentes"],

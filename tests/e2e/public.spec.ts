@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // Pages publiques et démonstrations de modèles, sur ordinateur et sur mobile :
 // elles s'affichent, ont un titre principal et ne débordent pas horizontalement.
 
-const pages = ["/", "/fonctionnalites", "/modeles", "/tarifs", "/faq", "/modeles/restaurant", "/modeles/avocat", "/modeles/ecommerce"];
+const pages = ["/", "/fonctionnalites", "/modeles", "/faq", "/modeles/restaurant", "/modeles/avocat", "/modeles/ecommerce"];
 
 for (const path of pages) {
   test(`affiche ${path}`, async ({ page }) => {

@@ -1,7 +1,6 @@
-import { Boxes, Check, Clock, Palette, ShieldCheck, Sparkles } from "lucide-react";
+import { Boxes, Clock, Palette, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CREDIT_COSTS, planPrices, PLANS } from "@/config/plans";
 import { PLATFORM } from "@/config/platform";
 import { BuildStory } from "@/components/landing/BuildStory";
 import { HERO_EXAMPLES } from "@/components/landing/examples";
@@ -51,12 +50,9 @@ const FAQ: [string, string][] = [
   ],
 ];
 
-const fmt = new Intl.NumberFormat("fr-FR");
-
 export default async function HomePage() {
   const loggedIn = Boolean(await currentSession());
   const story = previewModel(HERO_EXAMPLES[2]);
-  const prices = planPrices();
   const words = "Décrivez votre idée.".split(" ");
   const accent = "L'IA crée votre site.".split(" ");
 
@@ -133,76 +129,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 4. tarifs */}
-      <section id="tarifs" className="cv-auto scroll-mt-20 border-t border-fg/5 bg-surface-2/60 py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-12 max-w-2xl">
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Tarifs</p>
-            <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Commencez gratuitement.</h2>
-            <p className="mt-4 text-lg text-fg-muted">
-              Une génération de site coûte {CREDIT_COSTS.expressGeneration} crédits, une modification par l&apos;assistant {CREDIT_COSTS.aiEdit} crédit. Changez d&apos;offre quand vous voulez.
-            </p>
-          </Reveal>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Object.values(PLANS).map((plan, i) => {
-              const price = prices[plan.id];
-              const l = plan.limits;
-              const highlight = plan.id === "pro";
-              const rows = [
-                `${l.projects} site${l.projects > 1 ? "s" : ""}, ${l.pagesPerSite} pages par site`,
-                `${l.monthlyCredits} crédits par mois`,
-                `${fmt.format(l.products)} produits par boutique`,
-                l.customDomains ? `${l.customDomains} domaine${l.customDomains > 1 ? "s" : ""} personnel${l.customDomains > 1 ? "s" : ""}` : "Adresse gratuite",
-                `${l.members} membre${l.members > 1 ? "s" : ""} d'équipe`,
-                l.removeBadge ? "Sans mention de la plateforme" : `Mention « Site créé avec ${PLATFORM.name} »`,
-              ];
-              return (
-                <Reveal as="li" key={plan.id} delay={i * 80}>
-                  <div className={`relative flex h-full flex-col gap-5 rounded-2xl p-6 ${highlight ? "border border-aurora/70 bg-gradient-to-b from-aurora/20 to-surface shadow-[0_30px_80px_-30px_rgba(124,58,237,0.8)]" : "glass"}`}>
-                    {highlight && <span className="absolute -top-3 left-6 rounded-full bg-aurora px-3 py-1 text-xs font-semibold text-white">Le plus complet pour vendre</span>}
-                    <div>
-                      <h3 className="font-grotesk text-xl font-bold">{plan.name}</h3>
-                      <p className="text-sm text-fg-muted">{plan.pitch}</p>
-                    </div>
-                    <p className="min-h-10">
-                      {plan.id === "free" ? (
-                        <>
-                          <span className="font-grotesk text-4xl font-bold">0</span> <span className="text-fg-muted">pour toujours</span>
-                        </>
-                      ) : price ? (
-                        <>
-                          <span className="font-grotesk text-4xl font-bold">{fmt.format(price.amount)}</span>{" "}
-                          <span className="text-fg-muted">
-                            {price.currency} / {price.period}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-lg font-semibold text-fg-muted">Tarif à venir</span>
-                      )}
-                    </p>
-                    <ul className="flex flex-col gap-2.5 text-sm">
-                      {rows.map((r) => (
-                        <li key={r} className="flex gap-2">
-                          <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-glow" />
-                          {r}
-                        </li>
-                      ))}
-                    </ul>
-                    <Link
-                      href={loggedIn ? "/app/abonnement" : "/inscription"}
-                      className={`mt-auto rounded-xl py-3 text-center font-semibold transition ${highlight ? "bg-fg text-surface hover:bg-fg/90" : "border border-fg/15 hover:border-glow/60"}`}
-                    >
-                      {plan.id === "free" ? "Commencer gratuitement" : price ? `Choisir ${plan.name}` : "Créer mon compte"}
-                    </Link>
-                  </div>
-                </Reveal>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-
-      {/* ------------------------------------------------------------ 5. faq */}
+      {/* ------------------------------------------------------------ 4. faq */}
       <section id="faq" className="cv-auto scroll-mt-20 py-16 sm:py-24">
         <div className="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Reveal>
@@ -232,7 +159,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 6. appel final */}
+      {/* ------------------------------------------------------------ 5. appel final */}
       <section className="relative isolate overflow-hidden border-t border-fg/5 py-16 sm:py-24">
         <div aria-hidden="true" className="mesh -z-10 opacity-60">
           <span className="left-[20%] top-[10%] h-[360px] w-[360px] bg-aurora/60" />

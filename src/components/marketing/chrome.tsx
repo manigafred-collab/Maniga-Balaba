@@ -27,7 +27,6 @@ export async function MarketingHeader() {
             ["/fonctionnalites", "Fonctionnalités"],
             ["/modeles", "Modèles"],
             ["/exemples", "Exemples"],
-            ["/tarifs", "Tarifs"],
             ["/faq", "FAQ"],
           ].map(([href, label]) => (
             <Link key={href} href={href} className="rounded-lg px-3 py-2 text-ink hover:bg-ink/5">
@@ -67,7 +66,6 @@ export function MarketingFooter() {
           <Link href="/fonctionnalites" className="text-muted hover:text-ink">Fonctionnalités</Link>
           <Link href="/modeles" className="text-muted hover:text-ink">Modèles</Link>
           <Link href="/exemples" className="text-muted hover:text-ink">Exemples</Link>
-          <Link href="/tarifs" className="text-muted hover:text-ink">Tarifs</Link>
         </nav>
         <nav aria-label="Aide" className="flex flex-col gap-2 text-sm">
           <p className="font-semibold">Aide</p>
