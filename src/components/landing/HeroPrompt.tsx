@@ -4,20 +4,21 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-const SUGGESTIONS = [
-  { label: "Restaurant à Abidjan", text: "Restaurant de cuisine ivoirienne à Abidjan, plats du jour et réservation par WhatsApp." },
-  { label: "Boutique à Dakar", text: "Boutique de sacs et de bijoux à Dakar, livraison à domicile et paiement à la livraison." },
-  { label: "École à Lomé", text: "École privée de la maternelle au collège à Lomé, inscriptions ouvertes pour la rentrée." },
-  { label: "Agence immobilière", text: "Agence immobilière à Douala : vente et location d'appartements et de villas." },
-  { label: "Salon de coiffure", text: "Salon de coiffure et d'esthétique à Cotonou, prise de rendez-vous par WhatsApp." },
-];
+export const MIN_PROMPT = 10;
+export const PROMPT_ERROR = "Décrivez votre activité en une phrase au moins (10 caractères).";
 
 /**
  * Le vrai point d'entrée du générateur. Connecté : on part directement vers la
  * génération ; sinon le texte est gardé dans l'adresse de retour et repris
  * après l'inscription.
  */
-export function HeroPrompt({ loggedIn, id = "prompt", compact = false }: { loggedIn: boolean; id?: string; compact?: boolean }) {
+export function promptTarget(text: string, loggedIn: boolean): string {
+  const target = `/app/nouveau?prompt=${encodeURIComponent(text.trim().slice(0, 1500))}`;
+  return loggedIn ? target : `/inscription?suite=${encodeURIComponent(target)}`;
+}
+
+/** Champ compact (appel final en bas de page). Le héros a son propre atelier (HeroStudio). */
+export function HeroPrompt({ loggedIn, id = "prompt" }: { loggedIn: boolean; id?: string }) {
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -25,14 +26,12 @@ export function HeroPrompt({ loggedIn, id = "prompt", compact = false }: { logge
 
   function start(event: React.FormEvent) {
     event.preventDefault();
-    const text = prompt.trim();
-    if (text.length < 10) {
-      setError("Décrivez votre activité en une phrase au moins (10 caractères).");
+    if (prompt.trim().length < MIN_PROMPT) {
+      setError(PROMPT_ERROR);
       area.current?.focus();
       return;
     }
-    const target = `/app/nouveau?prompt=${encodeURIComponent(text.slice(0, 1500))}`;
-    router.push(loggedIn ? target : `/inscription?suite=${encodeURIComponent(target)}`);
+    router.push(promptTarget(prompt, loggedIn));
   }
 
   return (
@@ -47,7 +46,7 @@ export function HeroPrompt({ loggedIn, id = "prompt", compact = false }: { logge
           <textarea
             ref={area}
             id={id}
-            rows={compact ? 2 : 3}
+            rows={2}
             value={prompt}
             maxLength={1500}
             aria-invalid={error ? true : undefined}
@@ -59,7 +58,7 @@ export function HeroPrompt({ loggedIn, id = "prompt", compact = false }: { logge
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) start(e);
             }}
-            placeholder="Ex. : un site pour mon restaurant à Abidjan, cuisine maison, réservation par WhatsApp"
+            placeholder="Crée un site pour mon restaurant à Abidjan, cuisine maison, réservation par WhatsApp…"
             className="min-h-16 flex-1 resize-none bg-transparent px-2 py-2.5 text-base text-fg placeholder:text-fg-muted/80 focus:outline-none"
           />
           <button
@@ -75,26 +74,6 @@ export function HeroPrompt({ loggedIn, id = "prompt", compact = false }: { logge
         <p id={`${id}-error`} role="alert" className="text-sm text-alert">
           {error}
         </p>
-      )}
-      {!compact && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Exemples de descriptions">
-          <span className="text-[13px] text-fg-muted">Essayez :</span>
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s.label}
-              type="button"
-              title={s.text}
-              onClick={() => {
-                setPrompt(s.text);
-                setError(null);
-                area.current?.focus();
-              }}
-              className="rounded-full border border-fg/10 bg-fg/5 px-3 py-1.5 text-[13px] text-fg-muted transition hover:border-glow/50 hover:text-fg"
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
       )}
     </form>
   );

@@ -238,8 +238,91 @@ body {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
+
+/* Construction d'un site sous les yeux du visiteur (BuildFrame). Sans data-step
+   (ou à « done »), tout est visible : le rendu sans JavaScript reste complet. */
+.build-stage header,
+.build-stage main > div,
+.build-stage footer {
+  transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.8s ease;
+}
+.build-stage:not([data-step="done"]) header { opacity: 0; transform: translateY(-24px); }
+.build-stage:not([data-step="done"]) main > div { opacity: 0; transform: translateY(56px) scale(0.985); filter: blur(12px); }
+.build-stage:not([data-step="done"]) footer { opacity: 0; }
+.build-stage:not([data-step="0"]):not([data-step="done"]) header { opacity: 1; transform: none; }
+.build-stage[data-step="2"] main > div:nth-child(-n + 1),
+.build-stage[data-step="3"] main > div:nth-child(-n + 2),
+.build-stage[data-step="4"] main > div:nth-child(-n + 3),
+.build-stage[data-step="5"] main > div:nth-child(-n + 4),
+.build-stage[data-step="6"] main > div:nth-child(-n + 5),
+.build-stage[data-step="7"] main > div:nth-child(-n + 6) {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.build-skeleton {
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.build-skeleton[data-on="true"] { opacity: 1; }
+.build-skeleton span {
+  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.7) 50%, transparent 80%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+/* Faisceau qui balaie la section en cours de construction. */
+.build-scan {
+  background: linear-gradient(180deg, rgb(124 58 237 / 0.1), transparent 55%);
+  border-top: 6px solid transparent;
+  border-image: linear-gradient(90deg, transparent, #7c3aed 25%, #22d3ee 75%, transparent) 1;
+  animation: scan-fade 1.1s ease forwards;
+}
+.build-scan span {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 10px;
+  background: linear-gradient(90deg, transparent, rgb(34 211 238 / 0.9), rgb(124 58 237 / 0.9), transparent);
+  box-shadow: 0 0 60px 18px rgb(124 58 237 / 0.35);
+  animation: scan-sweep 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes scan-sweep {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(var(--scan-h, 600px)); opacity: 0; }
+}
+@keyframes scan-fade {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.chip-in {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  animation: chip-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes chip-in {
+  to { opacity: 1; transform: none; }
+}
+.ghost-caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: -0.2em;
+  background: var(--color-aurora);
+  animation: caret 1s steps(1) infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .mesh span, .float-slow, .float-slower, .caret::after { animation: none; }
+  .mesh span, .float-slow, .float-slower, .caret::after, .ghost-caret::after, .build-skeleton span { animation: none; }
+  .build-stage header, .build-stage main > div, .build-stage footer { transition: none; filter: none; }
+  .build-scan { display: none; }
+  .chip-in { animation: none; opacity: 1; transform: none; }
   .word-in { animation: none; opacity: 1; transform: none; filter: none; }
   .reveal { opacity: 1; transform: none; transition: none; }
 }

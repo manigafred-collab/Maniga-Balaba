@@ -3,19 +3,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CREDIT_COSTS, planPrices, PLANS } from "@/config/plans";
 import { PLATFORM } from "@/config/platform";
-import { DemoSwitcher } from "@/components/landing/DemoSwitcher";
+import { BuildStory } from "@/components/landing/BuildStory";
+import { HERO_EXAMPLES } from "@/components/landing/examples";
 import { HeroPrompt } from "@/components/landing/HeroPrompt";
-import { HeroShowcase } from "@/components/landing/HeroShowcase";
+import { HeroStudio } from "@/components/landing/HeroStudio";
 import { MagneticLink } from "@/components/landing/Magnetic";
+import { MobileCta } from "@/components/landing/MobileCta";
 import { PreviewFonts } from "@/components/landing/PreviewFonts";
 import { Reveal } from "@/components/landing/Reveal";
 import { ScaledFrame } from "@/components/landing/ScaledFrame";
-import { analyzeHeuristic } from "@/engine/express/analyze";
-import { SiteRenderer } from "@/renderer/SiteRenderer";
+import { previewModel, PreviewSite } from "@/components/landing/preview-model";
 import { googleFontsUrl } from "@/site/fonts";
 import type { SiteConfig } from "@/site/schema";
 import type { SectorId } from "@/site/constants";
-import { composeSite, demoSite, hashString, SECTORS_BY_ID } from "@/templates";
+import { demoSite } from "@/templates";
 import { currentSession } from "@/server/auth/session";
 
 export const metadata: Metadata = {
@@ -27,36 +28,6 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
-
-/** Rendu réduit d'un site : vrai moteur de rendu, sans polices externes ni interactions. */
-function Preview({ site, sections = 3 }: { site: SiteConfig; sections?: number }) {
-  const home = site.pages[0];
-  return <SiteRenderer site={{ ...site, contact: { ...site.contact, whatsapp: "" } }} page={{ ...home, sections: home.sections.slice(0, sections) }} mode="edit" loadFonts={false} />;
-}
-
-/**
- * Premier aperçu que le moteur Express produit pour une description, avant la rédaction des
- * textes par l'IA. Le nom est fourni ici ; dans le vrai parcours, l'IA l'extrait de la description.
- */
-function firstPreview(prompt: string, name: string): SiteConfig {
-  const a = analyzeHeuristic(prompt, { name });
-  return composeSite({
-    name: a.name,
-    city: a.city,
-    sector: a.sector,
-    language: a.language,
-    contact: { email: a.contact.email ?? "", phone: a.contact.phone ?? "", whatsapp: a.contact.whatsapp ?? "", address: a.contact.address ?? "" },
-    seed: hashString(`${prompt}|${a.name}`),
-    animation: "none",
-    colors: a.colors,
-  });
-}
-
-const DEMOS = [
-  { label: "Restaurant", name: "Chez Tantie Awa", prompt: "Maquis Chez Tantie Awa, restaurant de cuisine ivoirienne à Abidjan, attiéké poisson, réservation par WhatsApp. Couleurs : vert et orange." },
-  { label: "Boutique", name: "Isa Shop", prompt: "Isa Shop, boutique en ligne de sacs à main et de bijoux à Dakar, livraison à domicile, paiement à la livraison." },
-  { label: "École", name: "Collège Victor Hugo", prompt: "Collège Victor Hugo, école privée de la maternelle à la 3e à Lomé. Couleurs : bleu marine, doré et blanc cassé." },
-];
 
 const GALLERY: { sector: SectorId; title: string; variant: number }[] = [
   { sector: "restaurant", title: "Restaurant", variant: 0 },
@@ -140,24 +111,10 @@ const fmt = new Intl.NumberFormat("fr-FR");
 
 export default async function HomePage() {
   const loggedIn = Boolean(await currentSession());
-  const heroSites = [galleryDemo("restaurant", 1), galleryDemo("ecommerce", 0), galleryDemo("formation", 2)];
+  const hero = previewModel(HERO_EXAMPLES[0]);
+  const story = previewModel(HERO_EXAMPLES[2]);
   const gallerySites = GALLERY.map((g) => galleryDemo(g.sector, g.variant));
-  const demoSites = DEMOS.map((d) => firstPreview(d.prompt, d.name));
-  const previewFonts = googleFontsUrl([...heroSites, ...demoSites, ...gallerySites].flatMap((site) => [site.theme.fonts.heading, site.theme.fonts.body]));
-  const demos = DEMOS.map((d, i) => {
-    const site = demoSites[i];
-    const sector = SECTORS_BY_ID[site.identity.sector];
-    return {
-      label: d.label,
-      prompt: d.prompt,
-      summary: `Modèle « ${sector.label} », ${site.pages.length} pages (${site.pages.map((p) => p.title.toLowerCase()).join(", ")}). Vient ensuite la rédaction des textes par l'IA, à partir de la description.`,
-      node: (
-        <ScaledFrame ratio={0.66} initialScale={0.5}>
-          <Preview site={site} sections={4} />
-        </ScaledFrame>
-      ),
-    };
-  });
+  const previewFonts = googleFontsUrl([hero.site, story.site, ...gallerySites].flatMap((site) => [site.theme.fonts.heading, site.theme.fonts.body]));
   const prices = planPrices();
   const words = "Décrivez votre idée.".split(" ");
   const accent = "L'IA crée votre site.".split(" ");
@@ -173,97 +130,49 @@ export default async function HomePage() {
           <span className="bottom-[4%] left-[35%] h-[300px] w-[480px] bg-aurora-deep/70 [animation-delay:-12s]" />
         </div>
         <div aria-hidden="true" className="grid-fade absolute inset-0 -z-10" />
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-14 sm:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-28 lg:pt-24">
-          <div className="flex flex-col gap-7">
-            <p className="glass inline-flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-sm text-fg-muted">
-              <span className="size-2 rounded-full bg-halo shadow-[0_0_12px_#22d3ee]" />
-              Générateur de sites par IA · 20 secteurs · boutique incluse
-            </p>
-            <h1 className="font-grotesk text-[2.6rem] font-bold leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[3.4rem] xl:text-[4rem]">
-              {words.map((w, i) => (
-                <span key={i} className="word-in mr-[0.25em]" style={{ animationDelay: `${i * 90}ms` }}>
-                  {w}
-                </span>
-              ))}
-              <br />
-              {accent.map((w, i) => (
-                <span key={i} className="word-in text-gradient mr-[0.25em]" style={{ animationDelay: `${(words.length + i) * 90 + 120}ms` }}>
-                  {w}
-                </span>
-              ))}
-            </h1>
-            <p className="max-w-xl text-lg leading-relaxed text-fg-muted sm:text-xl">Créez un site internet professionnel à partir d&apos;une simple description, sans écrire une ligne de code.</p>
-            <HeroPrompt loggedIn={loggedIn} />
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-fg-muted">
-              {["Premier aperçu dès le début de la génération", "Gratuit pour commencer, sans carte bancaire", "Modifiable en un clic"].map((t) => (
-                <li key={t} className="flex items-center gap-2">
-                  <Check aria-hidden="true" className="size-4 text-glow" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="hidden lg:block">
-            <HeroShowcase
-              previews={heroSites.map((site, i) => ({
-                label: ["Restaurant", "Boutique", "École"][i],
-                host: `${["restaurant", "boutique", "ecole"][i]}.exemple`,
-                node: (
-                  <ScaledFrame ratio={0.64} initialScale={0.43}>
-                    <Preview site={site} />
-                  </ScaledFrame>
-                ),
-              }))}
-            />
-          </div>
-          <div className="float-slow overflow-hidden rounded-2xl border border-fg/15 shadow-2xl lg:hidden">
-            <ScaledFrame ratio={0.7} initialScale={0.28}>
-              <Preview site={heroSites[0]} />
-            </ScaledFrame>
-            <p className="bg-surface-2 px-3 py-2 text-center text-xs text-fg-muted">Aperçu réel d&apos;un modèle du générateur</p>
-          </div>
+        <div className="mx-auto max-w-7xl px-5 pb-20 pt-12 sm:pt-16 lg:pb-24 lg:pt-20">
+          <HeroStudio
+            loggedIn={loggedIn}
+            initial={hero.summary}
+            intro={
+              <>
+                <p className="glass inline-flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-sm text-fg-muted">
+                  <span className="size-2 rounded-full bg-halo shadow-[0_0_12px_#22d3ee]" />
+                  Générateur de sites par IA · 20 secteurs · boutique incluse
+                </p>
+                <h1 className="font-grotesk text-[2.6rem] font-bold leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[3.3rem] xl:text-[3.9rem]">
+                  {words.map((w, i) => (
+                    <span key={i} className="word-in mr-[0.25em]" style={{ animationDelay: `${i * 90}ms` }}>
+                      {w}
+                    </span>
+                  ))}
+                  <br />
+                  {accent.map((w, i) => (
+                    <span key={i} className="word-in text-gradient mr-[0.25em]" style={{ animationDelay: `${(words.length + i) * 90 + 120}ms` }}>
+                      {w}
+                    </span>
+                  ))}
+                </h1>
+                <p className="max-w-xl text-lg leading-relaxed text-fg-muted sm:text-xl">Créez un site internet professionnel à partir d&apos;une simple description, sans écrire une ligne de code.</p>
+              </>
+            }
+          >
+            <PreviewSite site={hero.site} />
+          </HeroStudio>
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 2. démonstration */}
+      {/* ------------------------------------------------------------ 2-3. démonstration : comment ça marche */}
       <section id="demo" className="relative scroll-mt-20 border-t border-fg/5 bg-surface-2/60 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-12 max-w-2xl">
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Démonstration</p>
-            <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">D&apos;une phrase à un site, sous vos yeux.</h2>
-            <p className="mt-4 text-lg text-fg-muted">
-              Choisissez un exemple. L&apos;aperçu affiché est celui que le moteur produit réellement pour cette description, avant que l&apos;IA ne rédige les textes.
-            </p>
-          </Reveal>
-          <Reveal>
-            <DemoSwitcher demos={demos} />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ------------------------------------------------------------ 3. comment ça marche */}
-      <section className="cv-auto py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-14 max-w-2xl">
+          <Reveal className="max-w-2xl">
             <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Comment ça marche</p>
-            <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Trois étapes. Pas une de plus.</h2>
+            <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">D&apos;une phrase à un site, sous vos yeux.</h2>
+            <p className="mt-4 text-lg text-fg-muted">Faites défiler : le site se construit au rythme de votre lecture. C&apos;est le premier aperçu que le moteur calcule réellement pour cette description.</p>
           </Reveal>
-          <ol className="relative grid gap-6 md:grid-cols-3">
-            <div aria-hidden="true" className="absolute left-0 right-0 top-7 hidden h-px bg-gradient-to-r from-transparent via-aurora/60 to-transparent md:block" />
-            {[
-              ["Décrivez votre projet", "Votre activité, votre ville, ce que vous voulez mettre en avant. Quelques phrases suffisent."],
-              ["L'IA crée votre site", "Modèle adapté à votre secteur, pages, couleurs, textes rédigés à partir de vos informations."],
-              ["Personnalisez et publiez", "Cliquez pour modifier, demandez à l'assistant, puis mettez en ligne en un clic."],
-            ].map(([title, text], i) => (
-              <Reveal as="li" key={title} delay={i * 120} className="relative flex flex-col gap-4">
-                <span className="relative z-10 flex size-14 items-center justify-center rounded-2xl border border-fg/15 bg-surface font-grotesk text-xl font-bold shadow-[0_0_30px_-5px_rgba(124,58,237,0.7)]">
-                  <span className="text-gradient">0{i + 1}</span>
-                </span>
-                <h3 className="text-xl font-semibold">{title}</h3>
-                <p className="leading-relaxed text-fg-muted">{text}</p>
-              </Reveal>
-            ))}
-          </ol>
+          <BuildStory labels={story.summary.labels} host={story.summary.host} prompt={HERO_EXAMPLES[2]}>
+            <PreviewSite site={story.site} />
+          </BuildStory>
         </div>
       </section>
 
@@ -286,7 +195,7 @@ export default async function HomePage() {
                 <Link href={`/modeles/${g.sector}`} className="group flex flex-col gap-3">
                   <div className="relative overflow-hidden rounded-2xl border border-fg/10 transition duration-500 group-hover:-translate-y-1 group-hover:border-glow/50 group-hover:shadow-[0_30px_60px_-30px_rgba(34,211,238,0.5)]">
                     <ScaledFrame ratio={0.8} initialScale={0.22}>
-                      <Preview site={gallerySites[i]} sections={2} />
+                      <PreviewSite site={gallerySites[i]} sections={2} />
                     </ScaledFrame>
                     <span className="absolute left-3 top-3 rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-fg backdrop-blur">Modèle de démonstration</span>
                   </div>
@@ -474,13 +383,14 @@ export default async function HomePage() {
           </h2>
           <p className="text-lg text-fg-muted">Décrivez votre activité maintenant. Vous relirez, ajusterez et publierez quand vous serez prêt.</p>
           <div className="w-full text-left">
-            <HeroPrompt loggedIn={loggedIn} id="prompt-final" compact />
+            <HeroPrompt loggedIn={loggedIn} id="prompt-final" />
           </div>
           <MagneticLink href="/modeles" className="text-sm font-semibold text-fg-muted underline underline-offset-4 hover:text-fg">
             Ou parcourez d&apos;abord les modèles
           </MagneticLink>
         </Reveal>
       </section>
+      <MobileCta />
     </>
   );
 }
