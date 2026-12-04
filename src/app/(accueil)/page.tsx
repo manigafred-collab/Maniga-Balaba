@@ -1,11 +1,10 @@
-import { Boxes, Clock, Palette, ShieldCheck, Sparkles } from "lucide-react";
+import { Boxes, Check, Clock, Palette, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PLATFORM } from "@/config/platform";
 import { BuildStory } from "@/components/landing/BuildStory";
 import { HERO_EXAMPLES } from "@/components/landing/examples";
-import { HeroPrompt } from "@/components/landing/HeroPrompt";
-import { HeroStudio } from "@/components/landing/HeroStudio";
+import { GenerateButton, generatorHref } from "@/components/landing/GenerateButton";
 import { MobileCta } from "@/components/landing/MobileCta";
 import { PreviewFonts } from "@/components/landing/PreviewFonts";
 import { Reveal } from "@/components/landing/Reveal";
@@ -86,8 +85,16 @@ export default async function HomePage() {
             ))}
           </h1>
           <p className="max-w-xl text-lg leading-relaxed text-fg-muted sm:text-xl">Créez un site internet professionnel à partir d&apos;une simple description, sans écrire une ligne de code.</p>
-          <div className="mt-2 w-full text-left">
-            <HeroStudio loggedIn={loggedIn} />
+          <div className="mt-2 flex flex-col items-center gap-5">
+            <GenerateButton loggedIn={loggedIn} id="cta-heros" />
+            <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-fg-muted">
+              {["Gratuit pour commencer, sans carte bancaire", "Aucune ligne de code", "Vous relisez tout avant de publier"].map((t) => (
+                <li key={t} className="flex items-center gap-2">
+                  <Check aria-hidden="true" className="size-4 text-glow" />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
@@ -170,12 +177,10 @@ export default async function HomePage() {
             Votre site commence <span className="text-gradient">par une phrase.</span>
           </h2>
           <p className="text-lg text-fg-muted">Décrivez votre activité maintenant. Vous relirez, ajusterez et publierez quand vous serez prêt.</p>
-          <div className="w-full text-left">
-            <HeroPrompt loggedIn={loggedIn} id="prompt-final" />
-          </div>
+          <GenerateButton loggedIn={loggedIn} id="cta-final" />
         </Reveal>
       </section>
-      <MobileCta />
+      <MobileCta href={generatorHref(loggedIn)} />
     </>
   );
 }

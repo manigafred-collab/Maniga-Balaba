@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 
 /** Bouton « magnétique » : suit légèrement le pointeur (souris uniquement, mouvements réduits respectés). */
-export function MagneticLink({ href, children, className = "" }: { href: string; children: ReactNode; className?: string }) {
+export function MagneticLink({ href, children, className = "", id }: { href: string; children: ReactNode; className?: string; id?: string }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const move = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -18,7 +18,7 @@ export function MagneticLink({ href, children, className = "" }: { href: string;
     if (ref.current) ref.current.style.transform = "";
   };
   return (
-    <Link ref={ref} href={href} onPointerMove={move} onPointerLeave={leave} className={`inline-flex items-center justify-center gap-2 transition-transform duration-200 ease-out ${className}`}>
+    <Link ref={ref} id={id} href={href} onPointerMove={move} onPointerLeave={leave} className={`inline-flex items-center justify-center gap-2 transition-transform duration-200 ease-out ${className}`}>
       {children}
     </Link>
   );

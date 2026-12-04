@@ -308,18 +308,9 @@ body {
 @keyframes chip-in {
   to { opacity: 1; transform: none; }
 }
-.ghost-caret::after {
-  content: "";
-  display: inline-block;
-  width: 2px;
-  height: 1.1em;
-  margin-left: 1px;
-  vertical-align: -0.2em;
-  background: var(--color-aurora);
-  animation: caret 1s steps(1) infinite;
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .mesh span, .float-slow, .float-slower, .caret::after, .ghost-caret::after, .build-skeleton span { animation: none; }
+  .mesh span, .float-slow, .float-slower, .caret::after, .build-skeleton span { animation: none; }
   .build-stage header, .build-stage main > div, .build-stage footer { transition: none; filter: none; }
   .build-scan { display: none; }
   .chip-in { animation: none; opacity: 1; transform: none; }
