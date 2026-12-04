@@ -1,10 +1,11 @@
 import { Menu } from "lucide-react";
 import Link from "next/link";
 import { PLATFORM } from "@/config/platform";
+import { supportWhatsApp } from "./links";
 import { MagneticLink } from "./Magnetic";
 
 // En-tête volontairement épuré : le reste de la page reste accessible au défilement et par le pied de page.
-const NAV = [["#demo", "Démonstration"]] as const;
+const NAV = [["/#demo", "Démonstration"]] as const;
 
 export function LandingLogo() {
   return (
@@ -21,7 +22,7 @@ export function LandingLogo() {
 }
 
 export function LandingHeader({ loggedIn }: { loggedIn: boolean }) {
-  const cta = loggedIn ? { href: "/app", label: "Mon espace" } : { href: "/inscription", label: "Créer mon site" };
+  const cta = loggedIn ? { href: "/app", label: "Mon espace" } : { href: "/essai", label: "Créer mon site" };
   return (
     <header className="sticky top-0 z-50 border-b border-fg/5 bg-surface/70 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3">
@@ -69,6 +70,7 @@ export function LandingHeader({ loggedIn }: { loggedIn: boolean }) {
 }
 
 export function LandingFooter() {
+  const whatsapp = supportWhatsApp();
   const col = (title: string, links: [string, string][]) => (
     <nav aria-label={title} className="flex flex-col gap-2.5 text-sm">
       <p className="font-semibold text-fg">{title}</p>
@@ -87,6 +89,7 @@ export function LandingFooter() {
           <p className="text-sm leading-relaxed text-fg-muted">Des sites internet et des boutiques créés par l&apos;IA, modifiables sans coder, publiés en un clic.</p>
         </div>
         {col("Produit", [
+          ["/essai", "Essai gratuit"],
           ["/fonctionnalites", "Fonctionnalités"],
           ["/modeles", "Modèles"],
           ["/exemples", "Exemples"],
@@ -94,6 +97,7 @@ export function LandingFooter() {
         {col("Aide", [
           ["/faq", "Questions fréquentes"],
           ["/contact", "Contact"],
+          ...(whatsapp ? ([[whatsapp, "WhatsApp"]] as [string, string][]) : []),
           ["/signaler", "Signaler un site"],
         ])}
         {col("Légal", [

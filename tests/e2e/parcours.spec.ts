@@ -61,6 +61,34 @@ test("de l'inscription au site publié", async ({ page, request }) => {
   await expect(site.getByRole("heading", { level: 1 })).toHaveText("Le meilleur poisson braisé du quartier");
   const robots = await (await visitor.request.get(`/s/${subdomain}/robots.txt`)).text();
   expect(robots).toContain("sitemap.xml");
+
+  // Légèreté du site publié, en 3G simulée et sans cache (Chromium) : la page
+  // d'accueil n'annonce un chiffre que s'il est mesuré ici. Budget large, pour
+  // détecter une dérive sans rendre le test fragile.
+  const probe = await visitor.newPage();
+  const cdp = await visitor.newCDPSession(probe);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+  let bytes = 0;
+  cdp.on("Network.loadingFinished", (event: { encodedDataLength: number }) => {
+    bytes += event.encodedDataLength;
+  });
+  const started = Date.now();
+  await probe.goto(`/s/${subdomain}`, { waitUntil: "load" });
+  const loadMs = Date.now() - started;
+  const lcp = await probe.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        new PerformanceObserver((list) => {
+          const entries = list.getEntries();
+          resolve(entries[entries.length - 1]?.startTime ?? -1);
+        }).observe({ type: "largest-contentful-paint", buffered: true });
+        setTimeout(() => resolve(-1), 3000);
+      }),
+  );
+  console.log(`@@MESURE poids=${Math.round(bytes / 1024)}Ko chargement3G=${loadMs}ms lcp3G=${Math.round(lcp)}ms`);
+  expect(bytes).toBeLessThan(800 * 1024);
   await visitor.close();
 });
 

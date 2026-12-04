@@ -1,12 +1,8 @@
 import { ArrowRight } from "lucide-react";
+import { generatorHref } from "./links";
 import { MagneticLink } from "./Magnetic";
 
-const GENERATOR = "/app/nouveau";
-
-/** Entrée du générateur : directement si connecté, sinon après l'inscription. */
-export function generatorHref(loggedIn: boolean): string {
-  return loggedIn ? GENERATOR : `/inscription?suite=${encodeURIComponent(GENERATOR)}`;
-}
+export { generatorHref };
 
 /** Le bouton principal de la page d'accueil. */
 export function GenerateButton({ loggedIn, id }: { loggedIn: boolean; id?: string }) {

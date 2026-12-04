@@ -1,10 +1,12 @@
-import { Boxes, Check, Clock, Palette, ShieldCheck, Sparkles } from "lucide-react";
+import { Boxes, Check, Clock, MessageCircle, Palette, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PLATFORM } from "@/config/platform";
 import { BuildStory } from "@/components/landing/BuildStory";
+import { Comparison, ForWhom, Honesty } from "@/components/landing/Differentiators";
 import { HERO_EXAMPLES } from "@/components/landing/examples";
 import { GenerateButton, generatorHref } from "@/components/landing/GenerateButton";
+import { supportWhatsApp } from "@/components/landing/links";
 import { MobileCta } from "@/components/landing/MobileCta";
 import { PhoneShowcase } from "@/components/landing/PhoneShowcase";
 import { PreviewFonts } from "@/components/landing/PreviewFonts";
@@ -31,6 +33,10 @@ const BENEFITS = [
 ];
 
 const FAQ: [string, string][] = [
+  [
+    "Puis-je essayer sans créer de compte ?",
+    "Oui. Sur la page d'essai, décrivez votre activité : le premier aperçu de votre site se construit aussitôt, dans votre navigateur. Le compte, gratuit, sert ensuite à faire rédiger vos textes par l'IA, à enregistrer et à publier.",
+  ],
   ["Faut-il des connaissances techniques ?", "Non. Vous décrivez votre activité en quelques phrases, puis vous modifiez le site en cliquant dessus ou en écrivant à l'assistant. Aucun code, aucune installation."],
   [
     "Combien de temps prend la génération ?",
@@ -53,6 +59,7 @@ const FAQ: [string, string][] = [
 export default async function HomePage() {
   const loggedIn = Boolean(await currentSession());
   const story = previewModel(HERO_EXAMPLES[2]);
+  const whatsapp = supportWhatsApp();
   const words = "Décrivez votre idée.".split(" ");
   const accent = "L'IA crée votre site.".split(" ");
 
@@ -97,6 +104,9 @@ export default async function HomePage() {
               ))}
             </ul>
           </div>
+          <div className="mt-6">
+            <ForWhom />
+          </div>
         </div>
       </section>
 
@@ -114,14 +124,30 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 3. la boutique sur téléphone */}
-      <section className="cv-auto overflow-hidden py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5">
+      {/* ------------------------------------------------------------ 3. zéro faux avis */}
+      <section className="cv-auto py-16 sm:py-24">
+        <div className="mx-auto max-w-6xl px-5">
           <Reveal className="mx-auto mb-12 max-w-2xl text-center">
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Votre boutique</p>
-            <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Dans votre poche.</h2>
+            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Un site honnête</p>
+            <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Zéro faux avis. Zéro chiffre inventé.</h2>
             <p className="mt-4 text-lg text-fg-muted">
-              Commandes payées à la livraison, confirmations, livreurs et produits : tout se gère depuis le téléphone, avec une alerte à chaque nouvelle commande.
+              Vos clients vous font confiance : votre site ne doit pas leur mentir. Ce que l&apos;IA ne sait pas reste [entre crochets], à compléter par vous avant de publier.
+            </p>
+          </Reveal>
+          <Reveal>
+            <Honesty />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------ 4. protéger les commandes */}
+      <section className="cv-auto overflow-hidden border-t border-fg/5 bg-surface-2/60 py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl px-5">
+          <Reveal className="mx-auto mb-14 max-w-2xl text-center">
+            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Paiement à la livraison</p>
+            <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Protégez vos commandes.</h2>
+            <p className="mt-4 text-lg text-fg-muted">
+              Chaque fausse commande coûte un aller-retour et un colis bloqué. Confirmez par téléphone, repérez les doublons, bloquez les numéros abusifs et suivez l&apos;argent de vos livreurs, depuis votre téléphone.
             </p>
           </Reveal>
           <Reveal>
@@ -130,7 +156,21 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 4. avantages */}
+      {/* ------------------------------------------------------------ 5. comparaison */}
+      <section className="cv-auto py-16 sm:py-24">
+        <div className="mx-auto max-w-6xl px-5">
+          <Reveal className="mb-10 max-w-2xl">
+            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Comparez</p>
+            <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Trois façons d&apos;avoir un site.</h2>
+            <p className="mt-4 text-lg text-fg-muted">Passer par un prestataire, le faire seul avec un outil classique, ou décrire votre activité en une phrase.</p>
+          </Reveal>
+          <Reveal>
+            <Comparison name={PLATFORM.name} />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------ 6. avantages */}
       <section className="cv-auto relative overflow-hidden border-t border-fg/5 py-16 sm:py-24">
         <div aria-hidden="true" className="absolute left-1/2 top-0 -z-10 h-[500px] w-[900px] -translate-x-1/2 rounded-full bg-aurora/15 blur-3xl" />
         <div className="mx-auto max-w-7xl px-5">
@@ -153,7 +193,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 5. faq */}
+      {/* ------------------------------------------------------------ 7. faq */}
       <section id="faq" className="cv-auto scroll-mt-20 py-16 sm:py-24">
         <div className="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Reveal>
@@ -183,7 +223,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 6. appel final */}
+      {/* ------------------------------------------------------------ 8. appel final */}
       <section className="relative isolate overflow-hidden border-t border-fg/5 py-16 sm:py-24">
         <div aria-hidden="true" className="mesh -z-10 opacity-60">
           <span className="left-[20%] top-[10%] h-[360px] w-[360px] bg-aurora/60" />
@@ -195,6 +235,12 @@ export default async function HomePage() {
           </h2>
           <p className="text-lg text-fg-muted">Décrivez votre activité maintenant. Vous relirez, ajusterez et publierez quand vous serez prêt.</p>
           <GenerateButton loggedIn={loggedIn} id="cta-final" />
+          {whatsapp && (
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-fg-muted underline underline-offset-4 hover:text-fg">
+              <MessageCircle aria-hidden="true" className="size-4 text-[#1f9d55]" />
+              Une question ? Écrivez-nous sur WhatsApp
+            </a>
+          )}
         </Reveal>
       </section>
       <MobileCta href={generatorHref(loggedIn)} />
