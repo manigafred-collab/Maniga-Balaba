@@ -73,7 +73,8 @@ function extractCity(prompt: string): string {
     if (new RegExp(`\\b${normalize(city).replace(/[-']/g, "[-' ]")}\\b`).test(text)) return city;
   }
   // « à Bouaké », « in Lagos » ; pas « en … » ni « au … », qui précèdent surtout un pays.
-  const m = prompt.match(/(?:^|[\s,(])(?:à|sur|dans la ville de|in)\s+([A-ZÀ-Ý][a-zà-ÿ'-]{2,}(?:[ -][A-ZÀ-Ý][a-zà-ÿ'-]{2,})?)/);
+  // Le tiret sert de séparateur entre deux parties (« Grand-Bassam »), jamais de fin de nom.
+  const m = prompt.match(/(?:^|[\s,(])(?:à|sur|dans la ville de|in)\s+([A-ZÀ-Ý][a-zà-ÿ']{2,}(?:[ -][A-ZÀ-Ý][a-zà-ÿ']{2,})?)/);
   if (!m) return "";
   return COUNTRIES.some((c) => normalize(m[1]).startsWith(c)) ? "" : m[1];
 }

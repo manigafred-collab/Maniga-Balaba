@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Police des titres de l'accueil : la variable est posée sur la page d'accueil seulement,
+   donc résolue au niveau de l'élément (inline), pas à la racine. */
+@theme inline {
+  --font-grotesk: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+}
+
 /* Identité de la plateforme (les sites générés ont leurs propres variables). */
 @theme {
   --color-ink: #16151f;
@@ -18,6 +24,16 @@
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-inter), system-ui, sans-serif;
+  /* Page d'accueil (valeurs du thème nuit ; la page est en blanc cassé, voir .landing). */
+  --color-surface: #0b1020;
+  --color-surface-2: #111833;
+  --color-fg: #f8fafc;
+  --color-fg-muted: #94a3b8;
+  --color-aurora: #7c3aed;
+  --color-aurora-deep: #4c1d95;
+  --color-glow: #22d3ee;
+  --color-halo: #22d3ee;
+  --color-alert: #fca5a5;
 }
 
 html {
@@ -101,4 +117,203 @@ body {
 /* Titres de la plateforme : Inter gras, espacement resserré (style Adafrik). */
 .font-display {
   letter-spacing: -0.03em;
+}
+
+/* ------------------------------------------------------------------ accueil */
+
+/* Thème blanc cassé : fond chaud, texte bleu nuit, accents violet et bleu canard lisibles. */
+.landing {
+  --color-surface: #f7f4ee;
+  --color-surface-2: #efe9df;
+  --color-fg: #0b1020;
+  --color-fg-muted: #4a5163;
+  --color-aurora-deep: #c4b5fd;
+  --color-glow: #0e7490;
+  --color-alert: #b42318;
+  --glass-bg: color-mix(in srgb, white 72%, transparent);
+  --glass-line: color-mix(in srgb, #0b1020 9%, transparent);
+  --glass-shadow: 0 1px 2px rgb(11 16 32 / 0.04), 0 18px 40px -24px rgb(11 16 32 / 0.18);
+  --mesh-opacity: 0.5;
+  --text-gradient: linear-gradient(100deg, #5b21b6 0%, #7c3aed 35%, #0891b2 80%, #0e7490 100%);
+  color-scheme: light;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  /* Halos et lueurs décoratives : jamais de défilement horizontal (clip garde l'en-tête collant). */
+  overflow-x: clip;
+}
+/* Zone bleu nuit (pied de page). */
+.landing .theme-night {
+  --color-surface: #0b1020;
+  --color-surface-2: #111833;
+  --color-fg: #f8fafc;
+  --color-fg-muted: #94a3b8;
+  --color-glow: #22d3ee;
+  --glass-bg: color-mix(in srgb, white 6%, transparent);
+  --glass-line: color-mix(in srgb, white 12%, transparent);
+  --glass-shadow: none;
+  color-scheme: dark;
+}
+.landing ::selection {
+  background: color-mix(in srgb, var(--color-aurora) 55%, transparent);
+  color: white;
+}
+.landing :focus-visible {
+  outline: 2px solid var(--color-glow);
+  outline-offset: 3px;
+}
+.text-gradient {
+  background: var(--text-gradient, linear-gradient(100deg, #c4b5fd 0%, #a78bfa 30%, #22d3ee 75%, #67e8f9 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.glass {
+  background: var(--glass-bg, color-mix(in srgb, white 6%, transparent));
+  border: 1px solid var(--glass-line, color-mix(in srgb, white 12%, transparent));
+  box-shadow: var(--glass-shadow, none);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.mesh {
+  position: absolute;
+  inset: -20%;
+  filter: blur(70px);
+  opacity: var(--mesh-opacity, 0.75);
+  pointer-events: none;
+}
+.mesh span {
+  position: absolute;
+  border-radius: 9999px;
+  animation: mesh-drift 18s ease-in-out infinite alternate;
+}
+@keyframes mesh-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6%, -4%, 0) scale(1.08); }
+  100% { transform: translate3d(-5%, 5%, 0) scale(0.96); }
+}
+.grid-fade {
+  background-image: linear-gradient(color-mix(in srgb, var(--color-fg) 6%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--color-fg) 6%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 70%);
+}
+.word-in {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.6em);
+  filter: blur(6px);
+  animation: word-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes word-in {
+  to { opacity: 1; transform: none; filter: none; }
+}
+.float-slow { animation: float 7s ease-in-out infinite; }
+.float-slower { animation: float 9s ease-in-out infinite reverse; }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reveal[data-visible="true"] {
+  opacity: 1;
+  transform: none;
+}
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--color-glow);
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% { opacity: 0; }
+}
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+/* Construction d'un site sous les yeux du visiteur (BuildFrame). Sans data-step
+   (ou à « done »), tout est visible : le rendu sans JavaScript reste complet. */
+.build-stage header,
+.build-stage main > div,
+.build-stage footer {
+  transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.8s ease;
+}
+.build-stage:not([data-step="done"]) header { opacity: 0; transform: translateY(-24px); }
+.build-stage:not([data-step="done"]) main > div { opacity: 0; transform: translateY(56px) scale(0.985); filter: blur(12px); }
+.build-stage:not([data-step="done"]) footer { opacity: 0; }
+.build-stage:not([data-step="0"]):not([data-step="done"]) header { opacity: 1; transform: none; }
+.build-stage[data-step="2"] main > div:nth-child(-n + 1),
+.build-stage[data-step="3"] main > div:nth-child(-n + 2),
+.build-stage[data-step="4"] main > div:nth-child(-n + 3),
+.build-stage[data-step="5"] main > div:nth-child(-n + 4),
+.build-stage[data-step="6"] main > div:nth-child(-n + 5),
+.build-stage[data-step="7"] main > div:nth-child(-n + 6) {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.build-skeleton {
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.build-skeleton[data-on="true"] { opacity: 1; }
+.build-skeleton span {
+  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.7) 50%, transparent 80%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+/* Faisceau qui balaie la section en cours de construction. */
+.build-scan {
+  background: linear-gradient(180deg, rgb(124 58 237 / 0.1), transparent 55%);
+  border-top: 6px solid transparent;
+  border-image: linear-gradient(90deg, transparent, #7c3aed 25%, #22d3ee 75%, transparent) 1;
+  animation: scan-fade 1.1s ease forwards;
+}
+.build-scan span {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 10px;
+  background: linear-gradient(90deg, transparent, rgb(34 211 238 / 0.9), rgb(124 58 237 / 0.9), transparent);
+  box-shadow: 0 0 60px 18px rgb(124 58 237 / 0.35);
+  animation: scan-sweep 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes scan-sweep {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(var(--scan-h, 600px)); opacity: 0; }
+}
+@keyframes scan-fade {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.chip-in {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  animation: chip-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes chip-in {
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh span, .float-slow, .float-slower, .caret::after, .build-skeleton span { animation: none; }
+  .build-stage header, .build-stage main > div, .build-stage footer { transition: none; filter: none; }
+  .build-scan { display: none; }
+  .chip-in { animation: none; opacity: 1; transform: none; }
+  .word-in { animation: none; opacity: 1; transform: none; filter: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
 }

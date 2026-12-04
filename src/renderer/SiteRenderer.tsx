@@ -19,6 +19,8 @@ export interface SiteRendererProps {
   catalog?: Catalog;
   /** Contenu principal à la place des sections (page produit). */
   main?: (ctx: RenderContext) => ReactNode;
+  /** false : ne charge pas les polices Google (vignettes réduites). */
+  loadFonts?: boolean;
 }
 
 /**
@@ -27,7 +29,7 @@ export interface SiteRendererProps {
  * réagissent à la largeur du conteneur (container queries) : le même rendu sert
  * le site publié et l'aperçu ordinateur / tablette / téléphone de l'atelier.
  */
-export function SiteRenderer({ site: rawSite, page: rawPage, mode = "live", basePath = "", formAction, formStatus = null, catalog, main }: SiteRendererProps) {
+export function SiteRenderer({ site: rawSite, page: rawPage, mode = "live", basePath = "", formAction, formStatus = null, catalog, main, loadFonts = true }: SiteRendererProps) {
   const { site, page } = displayVersion(rawSite, rawPage);
   const ctx: RenderContext = { site, mode, basePath, formAction, formStatus, catalog };
   const visible = page.sections.filter((s) => !s.hidden || mode === "edit");
@@ -39,7 +41,7 @@ export function SiteRenderer({ site: rawSite, page: rawPage, mode = "live", base
       style={themeVars(site)}
       lang={site.identity.language}
     >
-      <link rel="stylesheet" href={googleFontsUrl([site.theme.fonts.heading, site.theme.fonts.body])} precedence="default" />
+      {loadFonts && <link rel="stylesheet" href={googleFontsUrl([site.theme.fonts.heading, site.theme.fonts.body])} precedence="default" />}
       <SiteHeader ctx={ctx} page={page} />
       <main id="contenu">
         {main ? main(ctx) : visible.map((section) => (
