@@ -62,9 +62,9 @@ test("de l'inscription au site publié", async ({ page, request }) => {
   const robots = await (await visitor.request.get(`/s/${subdomain}/robots.txt`)).text();
   expect(robots).toContain("sitemap.xml");
 
-  // Légèreté du site publié, en 3G simulée et sans cache (Chromium) : la page
-  // d'accueil n'annonce un chiffre que s'il est mesuré ici. Budget large, pour
-  // détecter une dérive sans rendre le test fragile.
+  // Légèreté du site publié, en 3G simulée et sans cache (Chromium). La page
+  // d'accueil annonce « environ 320 Ko » d'après cette mesure (319 Ko le
+  // 4 décembre 2026) : si le budget saute, corriger la phrase de l'accueil.
   const probe = await visitor.newPage();
   const cdp = await visitor.newCDPSession(probe);
   await cdp.send("Network.enable");
@@ -88,7 +88,7 @@ test("de l'inscription au site publié", async ({ page, request }) => {
       }),
   );
   console.log(`@@MESURE poids=${Math.round(bytes / 1024)}Ko chargement3G=${loadMs}ms lcp3G=${Math.round(lcp)}ms`);
-  expect(bytes).toBeLessThan(800 * 1024);
+  expect(bytes).toBeLessThan(450 * 1024);
   await visitor.close();
 });
 

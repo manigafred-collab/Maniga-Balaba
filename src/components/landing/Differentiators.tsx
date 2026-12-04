@@ -91,6 +91,8 @@ const ROWS: { label: string; us: string; agency: string; alone: string }[] = [
 /** Comparaison avec les deux autres façons de faire un site (sans nommer d'entreprise). */
 export function Comparison({ name }: { name: string }) {
   return (
+    <>
+    <p className="mb-3 text-xs text-fg-muted md:hidden">Faites glisser le tableau pour voir les trois colonnes.</p>
     <div className="-mx-5 overflow-x-auto px-5 pb-2 [&::-webkit-scrollbar]:hidden">
       <table className="w-full min-w-[680px] border-separate border-spacing-0 text-left text-sm">
         <caption className="sr-only">Comparaison entre {name}, un prestataire et un outil classique utilisé seul</caption>
@@ -127,5 +129,6 @@ export function Comparison({ name }: { name: string }) {
         </tbody>
       </table>
     </div>
+    </>
   );
 }

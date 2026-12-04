@@ -119,7 +119,7 @@ export function TrialStudio({ loggedIn, initialText }: { loggedIn: boolean; init
         <label htmlFor="essai-description" className="text-sm font-semibold text-fg">
           Votre activité, en une ou deux phrases
         </label>
-        <div className="glass group relative rounded-2xl p-2 shadow-[0_30px_80px_-30px_rgba(124,58,237,0.5)]">
+        <div className="glass group relative rounded-2xl p-2 shadow-[0_30px_80px_-30px_rgba(124,58,237,0.5)] focus-within:ring-2 focus-within:ring-aurora/50">
           <div className="relative flex flex-col rounded-xl bg-surface/80">
             <textarea
               ref={area}
@@ -137,7 +137,7 @@ export function TrialStudio({ loggedIn, initialText }: { loggedIn: boolean; init
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) preview(e);
               }}
               placeholder="Crée un site pour mon restaurant « Chez Awa » à Abidjan : cuisine ivoirienne, réservation par WhatsApp. Couleurs : vert et orange."
-              className="block min-h-40 w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-[17px] leading-relaxed text-fg placeholder:text-fg-muted/80 focus:outline-none"
+              className="block min-h-40 w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-[17px] leading-relaxed text-fg placeholder:text-fg-muted/80 focus:outline-none focus-visible:outline-none"
             />
             <div className="flex flex-col gap-2 border-t border-fg/5 p-2 sm:flex-row sm:items-center sm:justify-between">
               <span id="essai-astuce" className="flex items-start gap-1.5 px-2 text-xs text-fg-muted">
@@ -246,7 +246,7 @@ export function TrialStudio({ loggedIn, initialText }: { loggedIn: boolean; init
             </div>
             <Link
               href={continueHref}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-fg px-5 font-semibold text-surface transition hover:bg-fg/90"
+              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-fg px-5 py-2.5 text-center font-semibold text-surface transition hover:bg-fg/90"
             >
               {loggedIn ? "Générer mon site complet" : "Créer mon compte et continuer"}
               <ArrowRight aria-hidden="true" className="size-4" />

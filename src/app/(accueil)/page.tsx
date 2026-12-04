@@ -29,7 +29,7 @@ const BENEFITS = [
   { icon: Sparkles, title: "La simplicité", text: "Aucune ligne de code, aucun logiciel à installer. Un navigateur suffit, même sur téléphone." },
   { icon: ShieldCheck, title: "L'autonomie", text: "Modifiez textes, photos et prix quand vous le voulez, sans attendre un prestataire." },
   { icon: Palette, title: "La personnalisation", text: "Vos couleurs, vos polices, vos pages, vos sections : le site vous ressemble." },
-  { icon: Boxes, title: "Une qualité professionnelle", text: "Mise en page soignée, rapide à charger, lisible sur mobile, prête pour les moteurs de recherche." },
+  { icon: Boxes, title: "Une qualité professionnelle", text: "Mise en page soignée, lisible sur mobile, prête pour les moteurs de recherche. Et légère : un site d'exemple publié pèse environ 320 Ko (mesuré en 3G simulée, hors photos ajoutées)." },
 ];
 
 const FAQ: [string, string][] = [
