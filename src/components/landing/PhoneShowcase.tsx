@@ -65,7 +65,7 @@ function StatusBar() {
 function PhoneFrame({ children }: { children: ReactNode }) {
   return (
     <div className="relative mx-auto w-full rounded-[2.4rem] bg-[#0b1020] p-[7px] shadow-[0_40px_80px_-30px_rgba(11,16,32,0.7)]">
-      <div className="relative h-[470px] overflow-hidden rounded-[2rem] bg-white">
+      <div className="relative h-[470px] overflow-hidden rounded-[2rem] bg-white text-left">
         <span className="absolute left-1/2 top-2 z-10 h-[18px] w-[72px] -translate-x-1/2 rounded-full bg-[#0b1020]" />
         <StatusBar />
         {children}
@@ -116,7 +116,7 @@ function DetailScreen() {
     <div className="flex flex-col gap-2.5 px-3.5 pb-4 pt-2 text-[#0b1020]">
       <div className="flex items-center gap-1.5">
         <ChevronLeft className="size-4 text-slate-500" />
-        <p className="text-[15px] font-bold">Commande n° 1047</p>
+        <p className="whitespace-nowrap text-[13px] font-bold">Commande n° 1047</p>
         <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${STATUS_STYLE.confirmed}`}>{ORDER_STATUS_LABELS.confirmed}</span>
       </div>
       <div className="rounded-xl border border-slate-100 p-2.5">
@@ -212,7 +212,7 @@ function Card({ title, text, children, main = false }: { title: string; text: st
       <span className="pointer-events-none absolute -bottom-6 left-1/2 h-24 w-56 -translate-x-1/2 rounded-full bg-white/30 blur-2xl" />
       <p className="font-grotesk text-[26px] font-bold leading-[1.05] tracking-tight">{title}</p>
       <p className="mt-2 max-w-[230px] text-[12px] leading-snug text-white/85">{text}</p>
-      <div className="relative mt-5 w-full translate-y-6">{children}</div>
+      <div className={`relative w-full translate-y-6 ${main ? "mt-14" : "mt-5"}`}>{children}</div>
     </div>
   );
 }
@@ -234,7 +234,7 @@ export function PhoneShowcase() {
           </div>
           <div className="order-1 md:order-2">
             <Card main title="Gérez toutes vos commandes" text="Chaque commande suivie, de la confirmation à la livraison.">
-              <div className="absolute inset-x-1 -top-3 z-20 flex items-start gap-2 rounded-2xl bg-white/90 p-2.5 text-left text-[#0b1020] shadow-xl backdrop-blur">
+              <div className="absolute inset-x-1 -top-10 z-20 flex items-start gap-2 rounded-2xl bg-white/90 p-2.5 text-left text-[#0b1020] shadow-xl backdrop-blur">
                 <span className="grid size-7 shrink-0 grid-cols-2 gap-0.5 rounded-lg bg-gradient-to-br from-[#7c3aed] to-[#4c1d95] p-1">
                   <span className="rounded-[2px] bg-[#22d3ee]" />
                   <span className="rounded-[2px] bg-white/90" />

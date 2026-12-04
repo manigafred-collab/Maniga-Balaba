@@ -72,22 +72,23 @@ export function BuildStory({ children, labels, host, prompt, model }: { children
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12">
-      <div className="sticky top-[68px] z-10 -mx-5 bg-surface/90 px-5 pb-3 pt-2 backdrop-blur lg:order-2 lg:top-24 lg:mx-0 lg:self-start lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+      <div className="sticky top-[68px] z-10 -mx-5 min-w-0 bg-surface/90 px-5 pb-3 pt-2 backdrop-blur lg:order-2 lg:top-24 lg:mx-0 lg:self-start lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         {/* Illustration de l'atelier : le site au centre est le vrai rendu du moteur. */}
         <div className="overflow-hidden rounded-[22px] border border-fg/10 bg-white shadow-[0_50px_100px_-40px_rgba(11,16,32,0.45)]">
-          <div className="flex items-center justify-center gap-1 overflow-hidden border-b border-fg/10 bg-surface/70 px-2 py-2.5 sm:gap-2" aria-label="Étapes de la création" role="list">
+          <div className="flex flex-wrap items-center justify-center gap-0.5 border-b border-fg/10 bg-surface/70 px-2 py-2.5 sm:gap-2" aria-label="Étapes de la création" role="list">
             {STAGES.map((label, i) => (
               <Fragment key={label}>
-                {i > 0 && <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-fg-muted/60" />}
+                {i > 0 && <ChevronRight aria-hidden="true" className="size-3 shrink-0 text-fg-muted/60 sm:size-3.5" />}
                 <span
                   role="listitem"
                   aria-current={i === stage ? "step" : undefined}
-                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-[10px] font-semibold transition-colors duration-500 sm:px-3 sm:text-xs ${
+                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-1 text-[10px] font-semibold transition-colors duration-500 sm:px-3 sm:text-xs ${
                     i === stage ? "border-aurora/40 bg-aurora/10 text-aurora" : i < stage ? "border-fg/10 bg-white text-fg" : "border-fg/10 bg-white text-fg-muted"
                   }`}
                 >
                   {i < stage && <Check aria-hidden="true" className="size-3 text-glow" />}
-                  {label}
+                  <span className="sm:hidden">{label.replace(/^\d\. /, "")}</span>
+                  <span className="hidden sm:inline">{label}</span>
                 </span>
               </Fragment>
             ))}
@@ -121,7 +122,7 @@ export function BuildStory({ children, labels, host, prompt, model }: { children
             </aside>
             <div className="flex min-w-0 flex-col gap-2 bg-surface-2/50 p-2 sm:p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate rounded-lg border border-fg/10 bg-white px-2.5 py-1 text-[11px] font-semibold text-fg">Modèle · {model}</span>
+                <span className="min-w-0 truncate rounded-lg border border-fg/10 bg-white px-2.5 py-1 text-[11px] font-semibold text-fg">Modèle · {model}</span>
                 <div className="flex shrink-0 rounded-lg border border-fg/10 bg-white p-0.5 text-[11px] font-semibold" role="group" aria-label="Format de l'aperçu">
                   {(
                     [
