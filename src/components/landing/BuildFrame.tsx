@@ -3,8 +3,6 @@
 import { Check, Loader2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-const WIDTH = 1280;
-
 export type BuildStep = number | "done";
 
 /**
@@ -22,6 +20,8 @@ export function BuildFrame({
   initialScale = 0.42,
   overlay,
   className = "",
+  bare = false,
+  width = 1280,
 }: {
   children: ReactNode;
   labels: string[];
@@ -31,6 +31,10 @@ export function BuildFrame({
   initialScale?: number;
   overlay?: ReactNode;
   className?: string;
+  /** Sans barre de navigateur (aperçu intégré à une autre fenêtre). */
+  bare?: boolean;
+  /** Largeur de rendu du site : 1280 (ordinateur) ou 390 (téléphone). */
+  width?: number;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -46,7 +50,7 @@ export function BuildFrame({
   useLayoutEffect(() => {
     const el = viewport.current;
     if (!el) return;
-    const update = () => setScale(el.clientWidth / WIDTH);
+    const update = () => setScale(el.clientWidth / width);
     update();
     // Pas d'animation pour la première mise à l'échelle.
     const raf = requestAnimationFrame(() => setReady(true));
@@ -56,7 +60,7 @@ export function BuildFrame({
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, []);
+  }, [width]);
 
   useEffect(() => {
     const st = stage.current;
@@ -82,8 +86,8 @@ export function BuildFrame({
   }, [step, scale, children]);
 
   return (
-    <div className={`overflow-hidden rounded-2xl border border-fg/10 bg-white shadow-[0_40px_90px_-40px_rgba(11,16,32,0.45)] ${className}`}>
-      <div className="flex items-center gap-2 border-b border-fg/10 bg-surface-2 px-3 py-2">
+    <div className={`overflow-hidden bg-white ${bare ? "rounded-xl border border-fg/10" : "rounded-2xl border border-fg/10 shadow-[0_40px_90px_-40px_rgba(11,16,32,0.45)]"} ${className}`}>
+      <div className={`items-center gap-2 border-b border-fg/10 bg-surface-2 px-3 py-2 ${bare ? "hidden" : "flex"}`}>
         <span className="size-2.5 rounded-full bg-[#ff5f57]" />
         <span className="size-2.5 rounded-full bg-[#febc2e]" />
         <span className="size-2.5 rounded-full bg-[#28c840]" />
@@ -115,7 +119,7 @@ export function BuildFrame({
           </div>
           <div
             className="absolute left-0 top-0 origin-top-left"
-            style={{ width: WIDTH, transform: `scale(${scale}) translate3d(0, ${-cam}px, 0)`, transition: ready ? "transform 1s cubic-bezier(0.2, 0.8, 0.2, 1)" : "none" }}
+            style={{ width, transform: `scale(${scale}) translate3d(0, ${-cam}px, 0)`, transition: ready ? "transform 1s cubic-bezier(0.2, 0.8, 0.2, 1)" : "none" }}
           >
             <div ref={stage} className="build-stage relative" data-step={String(step)}>
               {children}

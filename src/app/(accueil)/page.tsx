@@ -6,6 +6,7 @@ import { BuildStory } from "@/components/landing/BuildStory";
 import { HERO_EXAMPLES } from "@/components/landing/examples";
 import { GenerateButton, generatorHref } from "@/components/landing/GenerateButton";
 import { MobileCta } from "@/components/landing/MobileCta";
+import { PhoneShowcase } from "@/components/landing/PhoneShowcase";
 import { PreviewFonts } from "@/components/landing/PreviewFonts";
 import { Reveal } from "@/components/landing/Reveal";
 import { previewModel, PreviewSite } from "@/components/landing/preview-model";
@@ -107,13 +108,29 @@ export default async function HomePage() {
             <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">D&apos;une phrase à un site, sous vos yeux.</h2>
             <p className="mt-4 text-lg text-fg-muted">Faites défiler : le site se construit au rythme de votre lecture. C&apos;est le premier aperçu que le moteur calcule réellement pour cette description.</p>
           </Reveal>
-          <BuildStory labels={story.summary.labels} host={story.summary.host} prompt={HERO_EXAMPLES[2]}>
+          <BuildStory labels={story.summary.labels} host={story.summary.host} prompt={HERO_EXAMPLES[2]} model={story.summary.chips.find((c) => c.label === "Secteur")?.value ?? ""}>
             <PreviewSite site={story.site} />
           </BuildStory>
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 3. avantages */}
+      {/* ------------------------------------------------------------ 3. la boutique sur téléphone */}
+      <section className="cv-auto overflow-hidden py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl px-5">
+          <Reveal className="mx-auto mb-12 max-w-2xl text-center">
+            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-glow">Votre boutique</p>
+            <h2 className="font-grotesk text-4xl font-bold tracking-tight sm:text-5xl">Dans votre poche.</h2>
+            <p className="mt-4 text-lg text-fg-muted">
+              Commandes payées à la livraison, confirmations, livreurs et produits : tout se gère depuis le téléphone, avec une alerte à chaque nouvelle commande.
+            </p>
+          </Reveal>
+          <Reveal>
+            <PhoneShowcase />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------ 4. avantages */}
       <section className="cv-auto relative overflow-hidden border-t border-fg/5 py-16 sm:py-24">
         <div aria-hidden="true" className="absolute left-1/2 top-0 -z-10 h-[500px] w-[900px] -translate-x-1/2 rounded-full bg-aurora/15 blur-3xl" />
         <div className="mx-auto max-w-7xl px-5">
@@ -136,7 +153,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 4. faq */}
+      {/* ------------------------------------------------------------ 5. faq */}
       <section id="faq" className="cv-auto scroll-mt-20 py-16 sm:py-24">
         <div className="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Reveal>
@@ -166,7 +183,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ 5. appel final */}
+      {/* ------------------------------------------------------------ 6. appel final */}
       <section className="relative isolate overflow-hidden border-t border-fg/5 py-16 sm:py-24">
         <div aria-hidden="true" className="mesh -z-10 opacity-60">
           <span className="left-[20%] top-[10%] h-[360px] w-[360px] bg-aurora/60" />
