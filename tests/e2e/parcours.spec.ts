@@ -74,9 +74,9 @@ test("de l'inscription au site publié", async ({ page, request }) => {
   cdp.on("Network.loadingFinished", (event: { encodedDataLength: number }) => {
     bytes += event.encodedDataLength;
   });
-  const started = Date.now();
+  const loadStart = Date.now();
   await probe.goto(`/s/${subdomain}`, { waitUntil: "load" });
-  const loadMs = Date.now() - started;
+  const loadMs = Date.now() - loadStart;
   const lcp = await probe.evaluate(
     () =>
       new Promise<number>((resolve) => {
