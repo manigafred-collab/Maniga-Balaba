@@ -3,13 +3,8 @@ import Link from "next/link";
 import { PLATFORM } from "@/config/platform";
 import { MagneticLink } from "./Magnetic";
 
-const NAV = [
-  ["#demo", "Démonstration"],
-  ["#fonctionnalites", "Fonctionnalités"],
-  ["/modeles", "Modèles"],
-  ["#tarifs", "Tarifs"],
-  ["#faq", "FAQ"],
-] as const;
+// En-tête volontairement épuré : le reste de la page reste accessible au défilement et par le pied de page.
+const NAV = [["#demo", "Démonstration"]] as const;
 
 export function LandingLogo() {
   return (
@@ -31,14 +26,14 @@ export function LandingHeader({ loggedIn }: { loggedIn: boolean }) {
     <header className="sticky top-0 z-50 border-b border-fg/5 bg-surface/70 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3">
         <LandingLogo />
-        <nav aria-label="Navigation principale" className="hidden items-center gap-1 text-[15px] lg:flex">
-          {NAV.map(([href, label]) => (
-            <a key={href} href={href} className="rounded-lg px-3 py-2 text-fg-muted transition hover:text-fg">
-              {label}
-            </a>
-          ))}
-        </nav>
         <div className="hidden items-center gap-2 lg:flex">
+          <nav aria-label="Navigation principale" className="flex items-center gap-1 text-[15px]">
+            {NAV.map(([href, label]) => (
+              <a key={href} href={href} className="rounded-lg px-3 py-2 text-fg-muted transition hover:text-fg">
+                {label}
+              </a>
+            ))}
+          </nav>
           {!loggedIn && (
             <Link href="/connexion" className="rounded-lg px-3 py-2 text-[15px] text-fg-muted transition hover:text-fg">
               Connexion
@@ -54,12 +49,12 @@ export function LandingHeader({ loggedIn }: { loggedIn: boolean }) {
           </summary>
           <nav aria-label="Navigation principale" className="glass absolute right-0 mt-2 flex w-64 flex-col gap-1 rounded-2xl bg-surface/95 p-2">
             {NAV.map(([href, label]) => (
-              <a key={href} href={href} className="rounded-lg px-3 py-2.5 text-fg hover:bg-fg/90/10">
+              <a key={href} href={href} className="rounded-lg px-3 py-2.5 text-fg hover:bg-fg/5">
                 {label}
               </a>
             ))}
             {!loggedIn && (
-              <Link href="/connexion" className="rounded-lg px-3 py-2.5 text-fg hover:bg-fg/90/10">
+              <Link href="/connexion" className="rounded-lg px-3 py-2.5 text-fg hover:bg-fg/5">
                 Connexion
               </Link>
             )}
