@@ -98,5 +98,6 @@ Commandes par WhatsApp. Style souhaité : élégant et féminin, couleurs prune,
     assert.equal(analyzeHeuristic(isa).city, "");
     assert.equal(analyzeHeuristic("Boutique de sacs basée à Bouaké, en Côte d'Ivoire").city, "Bouaké");
     assert.equal(analyzeHeuristic("Salon de coiffure au Sénégal, à Ziguinchor").city, "Ziguinchor");
+    assert.equal(analyzeHeuristic("Hôtel à Grand-Bassam : chambres vue mer").city, "Grand-Bassam");
   });
 });
